@@ -11,7 +11,12 @@ COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./
 
-RUN pip install --no-cache-dir .
+RUN find /app -name '._*' -type f -delete
+
+RUN pip install --no-cache-dir \
+    --index-url https://mirrors.cloud.tencent.com/pypi/simple/ \
+    --trusted-host mirrors.cloud.tencent.com \
+    .
 
 EXPOSE 8000
 

@@ -7,6 +7,7 @@
 - `contracts/openapi.yaml` 由后端导出的接口契约
 - `infra/docker-compose.yml` 本地 PostgreSQL + API
 - `开发进度.md` 阶段进展、验证结果与待办快照
+- `域名与备案说明.md` 域名 `iorbitapp.com` 现状、ICP 备案流程与备案后上线步骤
 
 ## 本地启动后端
 
@@ -49,11 +50,35 @@ cd android
 
 产物：`android/app/build/outputs/apk/debug/app-debug.apk`。
 
-模拟器访问本机后端默认 `http://10.0.2.2:8000/`；真机联调时：
+模拟器访问本机后端默认 `http://10.0.2.2:8000/`；真机/远程服务器联调时：
 
 ```bash
-./gradlew :app:assembleDebug -PbaseUrl=http://<你的局域网IP>:8000/
+./gradlew :app:assembleDebug -PbaseUrl=http://<服务器IP>:8000/
 ```
+
+### 部署到腾讯云 CVM（HTTP 联调）
+
+`infra/docker-compose.server.yml` + `infra/deploy-server.sh` 提供远程联调的一键部署：
+
+```bash
+# 本机打包上传（排除虚拟环境、缓存与 macOS AppleDouble 文件）
+tar czf /tmp/orbit-server.tar.gz --exclude='.venv' --exclude='__pycache__' \
+  --exclude='.pytest_cache' --exclude='.DS_Store' --exclude='._*' --exclude='*.pyc' backend infra
+scp /tmp/orbit-server.tar.gz root@<服务器IP>:/tmp/
+
+# 服务器上执行（root）
+tar xzf /tmp/orbit-server.tar.gz -C /opt/orbit
+bash /opt/orbit/infra/deploy-server.sh
+```
+
+脚本会安装 Docker、首次生成强随机 `.env.server`、启动 api+db、跑 Alembic 迁移并做健康检查。联调配置固定为 `ORBIT_ENVIRONMENT=local` + 测试供应商 + 明文 HTTP，**仅用于联调**。
+
+两个必须注意的点：
+
+1. **安全组**：需在腾讯云控制台放行 `TCP:8000`（系统内防火墙不算）。否则即使容器内健康，公网也连不上（连服务器自己访问自己的公网 IP 都会超时，这是判断依据）。
+2. **避坑**：Dockerfile 已把 pip 指向腾讯云镜像源并在构建时清理 `._*` AppleDouble 文件——国内服务器直连 PyPI 会失败，macOS 打包的 `._*.py` 会让 Alembic 报 `source code string cannot contain null bytes`。
+
+当前联调服务器：`1.15.102.120`（OpenCloudOS 9.6，部署目录 `/opt/orbit`）。
 
 ## 已实现闭环
 

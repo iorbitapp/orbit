@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: orbit
+      POSTGRES_PASSWORD: ${ORBIT_DB_PASSWORD:-orbit}
+      POSTGRES_DB: orbit
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbit -d orbit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ../backend
+    environment:
+      ORBIT_DATABASE_URL: postgresql+psycopg://orbit:${ORBIT_DB_PASSWORD:-orbit}@db:5432/orbit
+      ORBIT_ENVIRONMENT: local
+      ORBIT_DEBUG: "true"
+      ORBIT_AUTO_CREATE_TABLES: "false"
+      ORBIT_ADMIN_TOKEN: ${ORBIT_ADMIN_TOKEN:-dev-admin}
+      ORBIT_IDENTITY_HASH_KEY: ${ORBIT_IDENTITY_HASH_KEY:-replace-with-a-long-random-identity-hmac-key}
+      ORBIT_ALLOW_TEST_PROVIDERS: "true"
+      ORBIT_SMS_PROVIDER: test
+      ORBIT_IDENTITY_PROVIDER: test
+      ORBIT_SUBSCRIPTION_PROVIDER: test
+      ORBIT_PAYMENT_MODE: test
+      ORBIT_PAYMENT_PUBLIC_BASE_URL: http://1.15.102.120:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
