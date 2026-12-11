@@ -18,6 +18,11 @@ android/local.properties
 android/.kotlin/
 *.apk
 
+# 环境变量与密钥（服务器 .env.server 等，严禁入库）
+.env
+.env.*
+!.env.example
+
 # 本地工具链与测试产物
 .tools/
 *.db
