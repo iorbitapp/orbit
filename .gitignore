@@ -1,0 +1,27 @@
+.DS_Store
+.idea/
+*.iml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+*.apk
+
+# 本地工具链与测试产物
+.tools/
+*.db
+/tmp/
+
+# WorkBuddy 内部记忆与配置
+.workbuddy/

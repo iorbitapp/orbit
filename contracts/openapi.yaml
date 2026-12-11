@@ -1,0 +1,1852 @@
+openapi: 3.1.0
+info:
+  title: 知止 Orbit API
+  version: 0.1.0
+paths:
+  /api/v1/health:
+    get:
+      tags:
+      - ops
+      summary: Health
+      operationId: health_api_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Api V1 Health Get
+  /api/v1/account/anonymous:
+    post:
+      tags:
+      - account
+      summary: Create Anonymous Account
+      operationId: create_anonymous_account_api_v1_account_anonymous_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnonymousAccountIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnonymousAccountOut'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/account:
+    delete:
+      tags:
+      - account
+      summary: Delete My Account
+      operationId: delete_my_account_api_v1_account_delete
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - identity
+      summary: Get Account Profile
+      operationId: get_account_profile_api_v1_account_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Account Profile Api V1 Account Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/phone/code:
+    post:
+      tags:
+      - identity
+      summary: Request Login Code
+      operationId: request_login_code_api_v1_auth_phone_code_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneIn'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Request Login Code Api V1 Auth Phone Code Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/account/phone/code:
+    post:
+      tags:
+      - identity
+      summary: Request Bind Code
+      operationId: request_bind_code_api_v1_account_phone_code_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Request Bind Code Api V1 Account Phone Code Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/phone/login:
+    post:
+      tags:
+      - identity
+      summary: Login With Phone
+      operationId: login_with_phone_api_v1_auth_phone_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneLoginIn'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Login With Phone Api V1 Auth Phone Login Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/account/phone/bind:
+    post:
+      tags:
+      - identity
+      summary: Bind Phone
+      operationId: bind_phone_api_v1_account_phone_bind_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhoneBindIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Bind Phone Api V1 Account Phone Bind Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/account/real-name:
+    post:
+      tags:
+      - identity
+      summary: Verify Real Name
+      operationId: verify_real_name_api_v1_account_real_name_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RealNameIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Verify Real Name Api V1 Account Real Name Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - identity
+      summary: Get Real Name
+      operationId: get_real_name_api_v1_account_real_name_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Real Name Api V1 Account Real Name Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/experiments/assignments:
+    get:
+      tags:
+      - experiments
+      summary: Assignments
+      operationId: assignments_api_v1_experiments_assignments_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Assignments Api V1 Experiments Assignments Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/subscriptions/current:
+    get:
+      tags:
+      - subscriptions
+      summary: Current Subscription
+      operationId: current_subscription_api_v1_subscriptions_current_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Current Subscription Api V1 Subscriptions Current Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/subscriptions/google-play/verify:
+    post:
+      tags:
+      - subscriptions
+      summary: Verify Google Play
+      operationId: verify_google_play_api_v1_subscriptions_google_play_verify_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GooglePlayVerifyIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Verify Google Play Api V1 Subscriptions Google Play Verify Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/products:
+    get:
+      tags:
+      - payments
+      summary: Products
+      operationId: products_api_v1_payments_products_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Products Api V1 Payments Products Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/orders:
+    post:
+      tags:
+      - payments
+      summary: Create Order
+      operationId: create_order_api_v1_payments_orders_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Create Order Api V1 Payments Orders Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - payments
+      summary: Orders
+      operationId: orders_api_v1_payments_orders_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Orders Api V1 Payments Orders Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/orders/{order_id}:
+    get:
+      tags:
+      - payments
+      summary: Order Status
+      operationId: order_status_api_v1_payments_orders__order_id__get
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Order Status Api V1 Payments Orders  Order Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/orders/{order_id}/test-confirm:
+    post:
+      tags:
+      - payments
+      summary: Test Confirm Order
+      operationId: test_confirm_order_api_v1_payments_orders__order_id__test_confirm_post
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Test Confirm Order Api V1 Payments Orders  Order Id  Test Confirm Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/cards:
+    get:
+      tags:
+      - payments
+      summary: Cards
+      operationId: cards_api_v1_payments_cards_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Cards Api V1 Payments Cards Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/cards/bindings:
+    post:
+      tags:
+      - payments
+      summary: Bind Card
+      operationId: bind_card_api_v1_payments_cards_bindings_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardBindingIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Bind Card Api V1 Payments Cards Bindings Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/cards/bindings/{binding_id}/test-confirm:
+    post:
+      tags:
+      - payments
+      summary: Test Confirm Card
+      operationId: test_confirm_card_api_v1_payments_cards_bindings__binding_id__test_confirm_post
+      parameters:
+      - name: binding_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Binding Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Test Confirm Card Api V1 Payments Cards Bindings  Binding Id  Test Confirm Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/cards/{binding_id}:
+    delete:
+      tags:
+      - payments
+      summary: Unbind Card
+      operationId: unbind_card_api_v1_payments_cards__binding_id__delete
+      parameters:
+      - name: binding_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Binding Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: boolean
+                title: Response Unbind Card Api V1 Payments Cards  Binding Id  Delete
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/payments/alipay/notify:
+    post:
+      tags:
+      - payments
+      summary: Alipay Notify
+      operationId: alipay_notify_api_v1_payments_alipay_notify_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/payments/wechat/notify:
+    post:
+      tags:
+      - payments
+      summary: Wechat Notify
+      operationId: wechat_notify_api_v1_payments_wechat_notify_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Wechat Notify Api V1 Payments Wechat Notify Post
+  /api/v1/payments/card/notify:
+    post:
+      tags:
+      - payments
+      summary: Card Notify
+      operationId: card_notify_api_v1_payments_card_notify_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: boolean
+                type: object
+                title: Response Card Notify Api V1 Payments Card Notify Post
+  /api/v1/ops/payments/reconcile:
+    post:
+      tags:
+      - payments
+      - ops
+      summary: Reconcile Payments
+      description: 供外部 cron 每 5 分钟触发；后台任务关闭时仍可人工调用。
+      operationId: reconcile_payments_api_v1_ops_payments_reconcile_post
+      parameters:
+      - name: x-admin-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Admin-Token
+      - name: x-admin-actor
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: X-Admin-Actor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+                title: Response Reconcile Payments Api V1 Ops Payments Reconcile Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/rules/current:
+    get:
+      tags:
+      - rules
+      summary: Current Rule
+      operationId: current_rule_api_v1_rules_current_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Current Rule Api V1 Rules Current Get
+  /api/v1/sessions:
+    post:
+      tags:
+      - sessions
+      summary: Create Session
+      operationId: create_session_api_v1_sessions_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionCreateIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Create Session Api V1 Sessions Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+      - sessions
+      summary: List Sessions
+      operationId: list_sessions_api_v1_sessions_get
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Page Size
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response List Sessions Api V1 Sessions Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sessions/{session_id}:
+    get:
+      tags:
+      - sessions
+      summary: Get Session
+      operationId: get_session_api_v1_sessions__session_id__get
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Session Api V1 Sessions  Session Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sessions/{session_id}/events:batch:
+    post:
+      tags:
+      - sessions
+      summary: Upload Events
+      operationId: upload_events_api_v1_sessions__session_id__events_batch_post
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventBatchIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Upload Events Api V1 Sessions  Session Id  Events Batch Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sessions/{session_id}/protect:
+    post:
+      tags:
+      - sessions
+      summary: Protect Session
+      operationId: protect_session_api_v1_sessions__session_id__protect_post
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProtectIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Protect Session Api V1 Sessions  Session Id  Protect Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/sessions/{session_id}/settle:
+    post:
+      tags:
+      - sessions
+      summary: Settle
+      operationId: settle_api_v1_sessions__session_id__settle_post
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettleIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Settle Api V1 Sessions  Session Id  Settle Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/photon/account:
+    get:
+      tags:
+      - photon
+      summary: Get Account
+      operationId: get_account_api_v1_photon_account_get
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Account Api V1 Photon Account Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/photon/ledger:
+    get:
+      tags:
+      - photon
+      summary: Get Ledger
+      operationId: get_ledger_api_v1_photon_ledger_get
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Page Size
+      - name: type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Type
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Ledger Api V1 Photon Ledger Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/events/{event_id}/appeals:
+    post:
+      tags:
+      - appeals
+      summary: Submit Appeal
+      operationId: submit_appeal_api_v1_events__event_id__appeals_post
+      parameters:
+      - name: event_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppealIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Submit Appeal Api V1 Events  Event Id  Appeals Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/appeals/{appeal_id}:
+    get:
+      tags:
+      - appeals
+      summary: Get Appeal
+      operationId: get_appeal_api_v1_appeals__appeal_id__get
+      parameters:
+      - name: appeal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Appeal Id
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Appeal Api V1 Appeals  Appeal Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/appeals/{appeal_id}/resolve:
+    post:
+      tags:
+      - appeals
+      summary: Resolve Appeal
+      operationId: resolve_appeal_api_v1_appeals__appeal_id__resolve_post
+      parameters:
+      - name: appeal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Appeal Id
+      - name: x-admin-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Admin-Token
+      - name: x-admin-actor
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: X-Admin-Actor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveIn'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Resolve Appeal Api V1 Appeals  Appeal Id  Resolve Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/records/daily:
+    get:
+      tags:
+      - records
+      summary: Daily Records
+      description: 按日汇总任务与扣除，统计口径直接由会话/账本计算，不冗余存计数器。
+      operationId: daily_records_api_v1_records_daily_get
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 90
+          minimum: 1
+          default: 7
+          title: Days
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Daily Records Api V1 Records Daily Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/records/insights:
+    get:
+      tags:
+      - records
+      summary: Deep Insights
+      description: 深度统计由原始任务与事件计算，避免冗余计数器与账本产生分歧。
+      operationId: deep_insights_api_v1_records_insights_get
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 90
+          minimum: 7
+          default: 30
+          title: Days
+      - name: timezone
+        in: query
+        required: false
+        schema:
+          type: string
+          default: Asia/Shanghai
+          title: Timezone
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Deep Insights Api V1 Records Insights Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/appeals:
+    get:
+      tags:
+      - ops
+      summary: Review Queue
+      operationId: review_queue_api_v1_ops_appeals_get
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(submitted|reviewing|upheld|corrected|closed)$
+          - type: 'null'
+          title: Status
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+          title: Page Size
+      - name: x-admin-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Admin-Token
+      - name: x-admin-actor
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: X-Admin-Actor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Review Queue Api V1 Ops Appeals Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/ops/appeals/{appeal_id}:
+    get:
+      tags:
+      - ops
+      summary: Review Detail
+      operationId: review_detail_api_v1_ops_appeals__appeal_id__get
+      parameters:
+      - name: appeal_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Appeal Id
+      - name: x-admin-token
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Admin-Token
+      - name: x-admin-actor
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: X-Admin-Actor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Review Detail Api V1 Ops Appeals  Appeal Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AnonymousAccountIn:
+      properties:
+        device_id:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Device Id
+        consent_version:
+          type: string
+          title: Consent Version
+          default: consent-v1
+        consent_accepted:
+          type: boolean
+          title: Consent Accepted
+          default: false
+        adult_confirmed:
+          type: boolean
+          title: Adult Confirmed
+          default: false
+      type: object
+      title: AnonymousAccountIn
+    AnonymousAccountOut:
+      properties:
+        user_id:
+          type: string
+          title: User Id
+        access_token:
+          type: string
+          title: Access Token
+        account_type:
+          type: string
+          title: Account Type
+        available:
+          type: integer
+          title: Available
+        held:
+          type: integer
+          title: Held
+      type: object
+      required:
+      - user_id
+      - access_token
+      - account_type
+      - available
+      - held
+      title: AnonymousAccountOut
+    AppealIn:
+      properties:
+        reason:
+          type: string
+          maxLength: 32
+          minLength: 1
+          title: Reason
+        note:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Note
+        appeal_key:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Appeal Key
+      type: object
+      required:
+      - reason
+      - appeal_key
+      title: AppealIn
+    CardBindingIn:
+      properties:
+        consent_accepted:
+          type: boolean
+          title: Consent Accepted
+          default: false
+      type: object
+      title: CardBindingIn
+    EventBatchIn:
+      properties:
+        batch_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Batch Id
+        events:
+          items:
+            $ref: '#/components/schemas/EventIn'
+          type: array
+          title: Events
+      type: object
+      title: EventBatchIn
+    EventIn:
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          title: Event Id
+        category:
+          type: string
+          title: Category
+        app_token:
+          type: string
+          title: App Token
+        start_at:
+          type: string
+          format: date-time
+          title: Start At
+        end_at:
+          type: string
+          format: date-time
+          title: End At
+        source:
+          type: string
+          title: Source
+          default: usage_stats
+        quality:
+          type: string
+          title: Quality
+          default: normal
+        confidence:
+          type: number
+          title: Confidence
+          default: 1.0
+      type: object
+      required:
+      - event_id
+      - category
+      - app_token
+      - start_at
+      - end_at
+      title: EventIn
+    GooglePlayVerifyIn:
+      properties:
+        product_id:
+          type: string
+          maxLength: 64
+          minLength: 3
+          title: Product Id
+        purchase_token:
+          type: string
+          maxLength: 2048
+          minLength: 10
+          title: Purchase Token
+      type: object
+      required:
+      - product_id
+      - purchase_token
+      title: GooglePlayVerifyIn
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    OrderCreateIn:
+      properties:
+        product_id:
+          type: string
+          maxLength: 32
+          minLength: 3
+          title: Product Id
+        method:
+          type: string
+          pattern: ^(alipay|wechat|card)$
+          title: Method
+        idempotency_key:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Idempotency Key
+        consent_accepted:
+          type: boolean
+          title: Consent Accepted
+          default: false
+        card_binding_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Card Binding Id
+      type: object
+      required:
+      - product_id
+      - method
+      - idempotency_key
+      title: OrderCreateIn
+    PhoneBindIn:
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        code:
+          type: string
+          pattern: ^\d{6}$
+          title: Code
+      type: object
+      required:
+      - request_id
+      - code
+      title: PhoneBindIn
+    PhoneIn:
+      properties:
+        phone:
+          type: string
+          maxLength: 24
+          minLength: 6
+          title: Phone
+      type: object
+      required:
+      - phone
+      title: PhoneIn
+    PhoneLoginIn:
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          title: Request Id
+        code:
+          type: string
+          pattern: ^\d{6}$
+          title: Code
+        device_id:
+          anyOf:
+          - type: string
+            maxLength: 128
+          - type: 'null'
+          title: Device Id
+        consent_version:
+          type: string
+          title: Consent Version
+          default: consent-v1
+        consent_accepted:
+          type: boolean
+          title: Consent Accepted
+          default: false
+        adult_confirmed:
+          type: boolean
+          title: Adult Confirmed
+          default: false
+      type: object
+      required:
+      - request_id
+      - code
+      title: PhoneLoginIn
+    ProtectIn:
+      properties:
+        reason:
+          type: string
+          maxLength: 48
+          minLength: 3
+          title: Reason
+      type: object
+      required:
+      - reason
+      title: ProtectIn
+    RealNameIn:
+      properties:
+        name:
+          type: string
+          maxLength: 32
+          minLength: 2
+          title: Name
+        id_number:
+          type: string
+          maxLength: 64
+          minLength: 4
+          title: Id Number
+        consent_accepted:
+          type: boolean
+          title: Consent Accepted
+          default: false
+      type: object
+      required:
+      - name
+      - id_number
+      title: RealNameIn
+    ResolveIn:
+      properties:
+        decision:
+          type: string
+          title: Decision
+        note:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Note
+      type: object
+      required:
+      - decision
+      - note
+      title: ResolveIn
+    SessionCreateIn:
+      properties:
+        mode:
+          type: string
+          title: Mode
+        duration_sec:
+          type: integer
+          maximum: 14400.0
+          minimum: 60.0
+          title: Duration Sec
+        hold_amount:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Hold Amount
+        target_apps:
+          items:
+            type: string
+          type: array
+          title: Target Apps
+        whitelist_apps:
+          items:
+            type: string
+          type: array
+          title: Whitelist Apps
+        rule_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rule Version
+        idempotency_key:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Idempotency Key
+        title:
+          anyOf:
+          - type: string
+            maxLength: 64
+          - type: 'null'
+          title: Title
+      type: object
+      required:
+      - mode
+      - duration_sec
+      - hold_amount
+      - idempotency_key
+      title: SessionCreateIn
+    SettleIn:
+      properties:
+        idempotency_key:
+          type: string
+          maxLength: 128
+          minLength: 8
+          title: Idempotency Key
+        exit_requested:
+          type: boolean
+          title: Exit Requested
+          default: false
+        protected_reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Protected Reason
+      type: object
+      required:
+      - idempotency_key
+      title: SettleIn
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

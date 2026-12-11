@@ -1,0 +1,105 @@
+# 知止 Orbit（第一阶段）
+
+承诺装置式轻量自控工具，Android 单端先行（PRD V1.8 DEC-001）。
+
+- `android/` Kotlin + Jetpack Compose + MVVM + Room + UsageStats
+- `backend/` Python + FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL
+- `contracts/openapi.yaml` 由后端导出的接口契约
+- `infra/docker-compose.yml` 本地 PostgreSQL + API
+- `开发进度.md` 阶段进展、验证结果与待办快照
+
+## 本地启动后端
+
+仅依赖 Docker：
+
+```bash
+cd infra
+docker compose up --build
+```
+
+服务地址 `http://localhost:8000`，健康检查 `GET /api/v1/health`。
+
+本机开发（不用 Docker）：
+
+```bash
+cd backend
+python3 -m venv .venv
+./.venv/bin/pip install -e ".[dev]"
+cp .env.example .env          # 指向本机 PostgreSQL
+./.venv/bin/alembic upgrade head
+./.venv/bin/uvicorn app.main:app --reload
+```
+
+测试：
+
+```bash
+cd backend && ./.venv/bin/python -m pytest
+```
+
+## 构建 Android
+
+需要 JDK 17 与 Android SDK（compileSdk 35、build-tools 35.0.0）。仓库已自带 JDK17，推荐使用：
+
+```bash
+# 在项目根目录执行
+export JAVA_HOME="$PWD/.tools/jdk17/Contents/Home"
+cd android
+./gradlew :app:assembleDebug
+```
+
+产物：`android/app/build/outputs/apk/debug/app-debug.apk`。
+
+模拟器访问本机后端默认 `http://10.0.2.2:8000/`；真机联调时：
+
+```bash
+./gradlew :app:assembleDebug -PbaseUrl=http://<你的局域网IP>:8000/
+```
+
+## 已实现闭环
+
+- 匿名云账户、光子账户与不可变流水
+- 任务创建：幂等键、单 ACTIVE 限制、余额校验、规则快照绑定 `rule_version`
+- 本地计时与杀进程恢复（Room 持久化，权威时间为 `start_at/planned_end_at`）
+- UsageStats 前台应用监测、白名单快照、误触阈值、事件 outbox 与幂等补报
+- 结算：`R = H − min(H, D + X)`，单次/每日封顶，扣减不超过封存额
+- 保护结算：权限撤回、证据不足、时间窗外、无处罚开关一律不扣
+- 结果卡、扣除明细、申诉提交与复核纠错流水（`CORRECTION_CREDIT` 追加，不删原流水）
+- 记录、近 7 天统计、7/30/90 天深度洞察与连续专注/高效时段分析
+- 首次隐私政策与成年人确认；手机号登录/匿名账户绑定，原账本不丢失
+- 实名认证供应商适配：证件原文仅传输给供应商，服务端只保存掩码、状态与供应商凭证号
+- Google Play 订阅购买、服务端校验、恢复购买与 Play 确认；Pro 解锁 90 天统计
+- 服务端稳定 A/B 实验分流；Android 平板/展开折叠屏 NavigationRail 与记录双栏布局
+- 断网后由 WorkManager 联网重试事件补报与结算，固定幂等键、指数退避、最多 10 次自动尝试
+- 运营申诉复核页面 `http://localhost:8000/ops/appeals`：凭据鉴权、证据查看、纠正/维持与不可变审计
+- 充值购买光子：服务端定价档位、支付宝/微信 H5 收银台、托管绑卡、验签回调与幂等入账、Android 回跳轮询
+- 底部导航采用液态玻璃视觉（半透明渐变、高光、图标玻璃透镜与选中胶囊），四个标签为统一风格自绘图标
+
+## 供应商与测试模式
+
+Docker 本地环境显式启用 `test` 供应商，不会发送真实短信、进行真实身份核验或创建支付订单：
+
+- 短信验证码只在客户端标注为“测试模式”后展示。
+- 实名测试证件号为 `TEST-ADULT`、`TEST-MINOR`、`TEST-FAILED`；任何其他值均返回失败。
+- 订阅测试令牌仅用于后端 API 测试，Android 在测试供应商下停用真实购买按钮。
+- `ORBIT_ALLOW_TEST_PROVIDERS=true` 在生产环境会阻止服务启动。
+
+生产短信与实名使用已签约供应商的 HTTPS webhook（见 `backend/.env.example`）。订阅使用 `ORBIT_SUBSCRIPTION_PROVIDER=google_play` 与具有 Android Publisher 权限的服务账号，同时需在 Play 控制台创建 `orbit_pro_monthly` 商品。未配置时接口返回明确错误，页面停用购买，不会伪造成功。
+
+## 充值付款（光子购买）
+
+- 接口：`GET/POST /api/v1/payments/products|orders`、`GET /api/v1/payments/orders/{id}`、回调 `/api/v1/payments/{alipay,wechat,card}/notify`、绑卡 `/api/v1/payments/cards*`。完整契约见 `contracts/openapi.yaml`。
+- 入账只认服务端验签后的异步通知或主动反查结果；前端「支付完成」只触发轮询。同一订单重复通知、同一 nonce 重复回调都不会重复入账（行锁 + 状态判断 + 账本幂等键 + 回调事件表）。
+- 前置条件：充值前服务端强制校验手机号绑定、实名与成年；未实名返回 `REAL_NAME_REQUIRED`，未成年返回 `MINOR_PROTECTED`。
+- 渠道：支付宝 `alipay.trade.wap.pay`（RSA2，支付宝公钥验签）；微信支付 V3 H5（商户私钥签名、平台证书验签 + 双证书轮换、AES-256-GCM 解密、5 分钟时间窗与 nonce 防重放）。
+- 未配置商户凭据时，创建订单返回 `503 PAYMENT_NOT_CONFIGURED` 且**不落 pending 订单**；`PAYMENT_MODE=test` 走完整流程但光子不变（测试确认接口仅测试模式可用）。
+- 绑卡默认 `ORBIT_CARD_PROVIDER_ENABLED=false`：平台不采集卡号/CVV，只存机构绑定编号、银行名与卡尾号；未启用时前端隐藏入口并提示直接在钱包中选卡。
+- 兜底反查：`POST /api/v1/ops/payments/reconcile`（管理员令牌）供外部 cron 每 5 分钟调用；也可设 `ORBIT_PAYMENT_RECONCILE_ENABLED=true` 由后台任务执行。单订单最多主动反查 10 次，超限转人工，不自动退款。
+- Android：Custom Tabs 打开收银台，`/payment/return` App Link 回跳后按 `out_trade_no` 找回订单；页面可见时 2s 轮询、最长 5 分钟，隐藏即停。上线需把 `paymentReturnHost` 换成真实域名并部署 `assetlinks.json`。
+
+## 关键约束与已知限制
+
+- 处罚参数为工程默认值，`rule_configs` 可版本化覆盖；上线前仍需 POC、实验与合规评审（DEC-006）。
+- 任务启动需要联网；任务进行中断网仍可计时，事件与结算意图本地保存，恢复网络后由系统后台任务重试。
+- 匿名账户跨设备恢复需要先绑定手机号；登录到其他账户时会清理本机上一账户的缓存，云端账本仍按各自账户隔离。
+- 生产实名认证、短信和订阅上线仍依赖供应商资质、密钥、隐私文本法务审核与 Play 商品配置；这些外部条件不包含在仓库中。
+- Release 默认禁止明文 HTTP；真机生产联调必须使用 HTTPS。Debug 保留本机 HTTP 便于模拟器联调。

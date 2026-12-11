@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">知止 Orbit</string>
+    <string name="monitor_channel_name">专注监测</string>
+    <string name="monitor_channel_desc">专注任务期间显示剩余时间</string>
+</resources>

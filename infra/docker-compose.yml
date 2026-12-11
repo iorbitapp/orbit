@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: orbit
+      POSTGRES_PASSWORD: orbit
+      POSTGRES_DB: orbit
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbit -d orbit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ../backend
+    environment:
+      ORBIT_DATABASE_URL: postgresql+psycopg://orbit:orbit@db:5432/orbit
+      ORBIT_ENVIRONMENT: local
+      ORBIT_DEBUG: "true"
+      ORBIT_AUTO_CREATE_TABLES: "false"
+      ORBIT_ADMIN_TOKEN: dev-admin
+      ORBIT_IDENTITY_HASH_KEY: local-docker-only-change-before-production
+      ORBIT_ALLOW_TEST_PROVIDERS: "true"
+      ORBIT_SMS_PROVIDER: test
+      ORBIT_IDENTITY_PROVIDER: test
+      ORBIT_SUBSCRIPTION_PROVIDER: test
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
