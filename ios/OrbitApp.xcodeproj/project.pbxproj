@@ -1,0 +1,357 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		1781F676DEDF5767F3243DB0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = { 730950AD798A77AD508AA9E2 = { CreatedOnToolsVersion = 16.0; }; }; };
+			buildConfigurationList = F57280C82D3A38F8BF412A52;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, Base, );
+			mainGroup = 186495F7DA296BF880DF3A22;
+			productRefGroup = D71BD8A0B6A6AA54EDBA6454;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( 730950AD798A77AD508AA9E2 /* OrbitApp */, );
+		};
+		730950AD798A77AD508AA9E2 /* OrbitApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E9C716058C1AE41E17E458E;
+			buildPhases = ( 678DFDA984997D39267CB7FC /* Sources */, 56D9DEB7209CC2B39E593F03 /* Frameworks */, 85132AF6B5F14319CB4C91EC /* Resources */, );
+			buildRules = ( );
+			dependencies = ( );
+			name = OrbitApp;
+			productName = OrbitApp;
+			productReference = 2544E5B1E7659A7BA6F06444 /* OrbitApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D4ED4C98C97D6938CA1CCBE4 /* OrbitModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitModels.swift; sourceTree = "<group>"; };
+		BE6420783A70C4795AC96795 /* OrbitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitAPI.swift; sourceTree = "<group>"; };
+		91573E0A45341B0A86EAA972 /* OrbitStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitStore.swift; sourceTree = "<group>"; };
+		476BF4243B4A9B9810F89EF1 /* OrbitViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitViewModel.swift; sourceTree = "<group>"; };
+		79973A4E3BBDDF74FABDDC57 /* FocusScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusScreen.swift; sourceTree = "<group>"; };
+		5CDD5C734E7A88C3FE82F981 /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
+		AABA9733C9C13B875CC036FA /* PhotonScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotonScreen.swift; sourceTree = "<group>"; };
+		4CC5C5E4DA8DBF73AB0C57C0 /* RechargeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RechargeScreen.swift; sourceTree = "<group>"; };
+		369B407A7C7E2460C22BCDD4 /* RecordsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordsScreen.swift; sourceTree = "<group>"; };
+		7D3A060C13A8BCAF316DA722 /* AccountScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountScreen.swift; sourceTree = "<group>"; };
+		212DFA14AED8DD06F8DF6A2F /* ConsentScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsentScreen.swift; sourceTree = "<group>"; };
+		BC229E14A44EA256134995A6 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		3E30DB147CAF4BA63C393A78 /* SetupScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupScreen.swift; sourceTree = "<group>"; };
+		C6C564BCD16882383D29A7BB /* OrbitApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitApp.swift; sourceTree = "<group>"; };
+		20245CE96E9766B7C250B818 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		4893A8321670B7DB6CEBB937 /* LiquidGlassTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiquidGlassTabBar.swift; sourceTree = "<group>"; };
+		C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitTheme.swift; sourceTree = "<group>"; };
+		5169C4F6486CAFC95D50B467 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../OrbitApp.xcconfig"; sourceTree = "<group>"; };
+		2544E5B1E7659A7BA6F06444 /* OrbitApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OrbitApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		186495F7DA296BF880DF3A22 = {
+			isa = PBXGroup;
+			children = (
+				0D8634B5C8F51B1E16A5338A /* Core */,
+				5D65C41B54D92A0A81CAF82E /* Features */,
+				B5ADA2FE6F0550ACA869C580 /* UI */,
+				C6C564BCD16882383D29A7BB /* OrbitApp.swift */,
+				5169C4F6486CAFC95D50B467 /* Info.plist */,
+				CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */,
+				D71BD8A0B6A6AA54EDBA6454 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0D8634B5C8F51B1E16A5338A /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				5072E70D029D37A043101F80 /* Models */,
+				48C725EE2B36721AB53FBC14 /* Network */,
+				D20AB4549106319FA0028C5E /* Storage */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		5D65C41B54D92A0A81CAF82E /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				AC0514B1F04CDDD5DA0E04A0 /* Focus */,
+				D511C98555F17762B8DB9404 /* Home */,
+				706E9AB2340B64A6CAD1FAE0 /* Photon */,
+				9961A66AF26C8AA32D6C25C0 /* Records */,
+				1DDBB5DB45CF84E9DD1A1077 /* Settings */,
+				9873A53094BBDD2EDC8C47F1 /* Setup */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		B5ADA2FE6F0550ACA869C580 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				435339B69C98426B300FAE14 /* Components */,
+				8343934C5634C3555679184C /* Theme */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		5072E70D029D37A043101F80 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				D4ED4C98C97D6938CA1CCBE4 /* OrbitModels.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		48C725EE2B36721AB53FBC14 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				BE6420783A70C4795AC96795 /* OrbitAPI.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		D20AB4549106319FA0028C5E /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				91573E0A45341B0A86EAA972 /* OrbitStore.swift */,
+				476BF4243B4A9B9810F89EF1 /* OrbitViewModel.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		AC0514B1F04CDDD5DA0E04A0 /* Focus */ = {
+			isa = PBXGroup;
+			children = (
+				79973A4E3BBDDF74FABDDC57 /* FocusScreen.swift */,
+			);
+			path = Focus;
+			sourceTree = "<group>";
+		};
+		D511C98555F17762B8DB9404 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				5CDD5C734E7A88C3FE82F981 /* HomeScreen.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		706E9AB2340B64A6CAD1FAE0 /* Photon */ = {
+			isa = PBXGroup;
+			children = (
+				AABA9733C9C13B875CC036FA /* PhotonScreen.swift */,
+				4CC5C5E4DA8DBF73AB0C57C0 /* RechargeScreen.swift */,
+			);
+			path = Photon;
+			sourceTree = "<group>";
+		};
+		9961A66AF26C8AA32D6C25C0 /* Records */ = {
+			isa = PBXGroup;
+			children = (
+				369B407A7C7E2460C22BCDD4 /* RecordsScreen.swift */,
+			);
+			path = Records;
+			sourceTree = "<group>";
+		};
+		1DDBB5DB45CF84E9DD1A1077 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				7D3A060C13A8BCAF316DA722 /* AccountScreen.swift */,
+				212DFA14AED8DD06F8DF6A2F /* ConsentScreen.swift */,
+				BC229E14A44EA256134995A6 /* SettingsScreen.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		9873A53094BBDD2EDC8C47F1 /* Setup */ = {
+			isa = PBXGroup;
+			children = (
+				3E30DB147CAF4BA63C393A78 /* SetupScreen.swift */,
+			);
+			path = Setup;
+			sourceTree = "<group>";
+		};
+		435339B69C98426B300FAE14 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				20245CE96E9766B7C250B818 /* Components.swift */,
+				4893A8321670B7DB6CEBB937 /* LiquidGlassTabBar.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		8343934C5634C3555679184C /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		D71BD8A0B6A6AA54EDBA6454 /* Products */ = {
+			isa = PBXGroup;
+			children = ( {PRODUCT} /* OrbitApp.app */, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+		678DFDA984997D39267CB7FC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				244BDC30CBEA01D6B60B20D8 /* OrbitModels.swift in Sources */,
+				D2105D7330C8C3E27D195A1C /* OrbitAPI.swift in Sources */,
+				9D8CA830185AD4577C5B1B2D /* OrbitStore.swift in Sources */,
+				5E0AE2D510FC906DECBF50D0 /* OrbitViewModel.swift in Sources */,
+				D125D9ED169D0DDE97CA7BA8 /* FocusScreen.swift in Sources */,
+				667685A3B5C3C7B5A14AE68D /* HomeScreen.swift in Sources */,
+				FA75E28F15B7BF06FA69C667 /* PhotonScreen.swift in Sources */,
+				5476142E0D7F793506210EB2 /* RechargeScreen.swift in Sources */,
+				784078FB11446ADDC63F8035 /* RecordsScreen.swift in Sources */,
+				13C30ACD0E6D6D22D94BE730 /* AccountScreen.swift in Sources */,
+				C8CAA733210CCEAF200710C1 /* ConsentScreen.swift in Sources */,
+				32E7FA691BCABA426EAFB1DC /* SettingsScreen.swift in Sources */,
+				327560952E517091FE46ADD7 /* SetupScreen.swift in Sources */,
+				EA7B6025DF89E839DFD6F992 /* OrbitApp.swift in Sources */,
+				7E959FA7ACBB307358184166 /* Components.swift in Sources */,
+				E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */,
+				29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		244BDC30CBEA01D6B60B20D8 /* OrbitModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4ED4C98C97D6938CA1CCBE4 /* OrbitModels.swift */; };
+		D2105D7330C8C3E27D195A1C /* OrbitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE6420783A70C4795AC96795 /* OrbitAPI.swift */; };
+		9D8CA830185AD4577C5B1B2D /* OrbitStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91573E0A45341B0A86EAA972 /* OrbitStore.swift */; };
+		5E0AE2D510FC906DECBF50D0 /* OrbitViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 476BF4243B4A9B9810F89EF1 /* OrbitViewModel.swift */; };
+		D125D9ED169D0DDE97CA7BA8 /* FocusScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79973A4E3BBDDF74FABDDC57 /* FocusScreen.swift */; };
+		667685A3B5C3C7B5A14AE68D /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CDD5C734E7A88C3FE82F981 /* HomeScreen.swift */; };
+		FA75E28F15B7BF06FA69C667 /* PhotonScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABA9733C9C13B875CC036FA /* PhotonScreen.swift */; };
+		5476142E0D7F793506210EB2 /* RechargeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CC5C5E4DA8DBF73AB0C57C0 /* RechargeScreen.swift */; };
+		784078FB11446ADDC63F8035 /* RecordsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369B407A7C7E2460C22BCDD4 /* RecordsScreen.swift */; };
+		13C30ACD0E6D6D22D94BE730 /* AccountScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D3A060C13A8BCAF316DA722 /* AccountScreen.swift */; };
+		C8CAA733210CCEAF200710C1 /* ConsentScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 212DFA14AED8DD06F8DF6A2F /* ConsentScreen.swift */; };
+		32E7FA691BCABA426EAFB1DC /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC229E14A44EA256134995A6 /* SettingsScreen.swift */; };
+		327560952E517091FE46ADD7 /* SetupScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E30DB147CAF4BA63C393A78 /* SetupScreen.swift */; };
+		EA7B6025DF89E839DFD6F992 /* OrbitApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6C564BCD16882383D29A7BB /* OrbitApp.swift */; };
+		7E959FA7ACBB307358184166 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20245CE96E9766B7C250B818 /* Components.swift */; };
+		E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4893A8321670B7DB6CEBB937 /* LiquidGlassTabBar.swift */; };
+		29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */; };
+		56D9DEB7209CC2B39E593F03 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		85132AF6B5F14319CB4C91EC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F57280C82D3A38F8BF412A52 = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( E2FCA8135C2FADCA093ABD79 /* Debug */, C4CB0A6BCF9B947B0E647A11 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E9C716058C1AE41E17E458E = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 4D63EC1AA4C4673810703371 /* Debug */, 705610ED3E5EC724F5CB0D76 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E2FCA8135C2FADCA093ABD79 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+			name = Debug;
+		};
+		C4CB0A6BCF9B947B0E647A11 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		4D63EC1AA4C4673810703371 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = OrbitApp/Resources/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 1.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iorbitapp.orbit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		705610ED3E5EC724F5CB0D76 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = OrbitApp/Resources/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", );
+				MARKETING_VERSION = 1.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iorbitapp.orbit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+	};
+	rootObject = 1781F676DEDF5767F3243DB0 /* Project object */;
+}

@@ -5,12 +5,14 @@
 承诺装置式轻量自控工具，Android 单端先行（PRD V1.8 DEC-001）。
 
 - `android/` Kotlin + Jetpack Compose + MVVM + Room + UsageStats
+- `ios/` SwiftUI + MVVM + URLSession（计时模式，因平台限制不读取前台应用事件）
 - `backend/` Python + FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL
 - `contracts/openapi.yaml` 由后端导出的接口契约
 - `infra/docker-compose.yml` 本地 PostgreSQL + API
 - `开发进度.md` 阶段进展、验证结果与待办快照
 - `域名与备案说明.md` 域名 `iorbitapp.com` 现状、ICP 备案流程与备案后上线步骤
 - `版本号规则.md` `vX.Y.Z` 三段式版本号规则与历史 tag 映射
+- `iOS开发说明.md` iOS 工程结构、平台差异（计时模式）、编译与运行步骤
 
 ## 本地启动后端
 

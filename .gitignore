@@ -28,5 +28,14 @@ android/.kotlin/
 *.db
 /tmp/
 
+# iOS / Xcode 构建产物
+ios/DerivedData/
+ios/*/xcuserdata/
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcodeproj/project.xcworkspace/
+ios/build/
+*.dSYM.zip
+*.ipa
+
 # WorkBuddy 内部记忆与配置
 .workbuddy/
