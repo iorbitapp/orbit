@@ -2,7 +2,7 @@
 # Orbit 服务器 Git 版本化部署脚本（在服务器上以 root 执行）
 #
 # ⚠️ 重要：本脚本必须安装到 git 仓库之外（如 /usr/local/bin/orbit-deploy）再执行。
-# 原因：回滚到旧版本（如 v1.1 尚无本脚本）时，仓库内的脚本会随 checkout 消失，
+# 原因：回滚到旧版本（如 v1.0.1 尚无本脚本）时，仓库内的脚本会随 checkout 消失，
 # 导致无法再切回新版本。服务器上的权威副本是 /usr/local/bin/orbit-deploy。
 #
 # 首次部署：orbit-deploy init

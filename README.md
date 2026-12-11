@@ -1,6 +1,6 @@
 # 知止 Orbit（第一阶段）
 
-[![GitHub](https://img.shields.io/badge/GitHub-iorbitapp%2Forbit-blue)](https://github.com/iorbitapp/orbit) [![Version](https://img.shields.io/badge/version-v1.2-green)](https://github.com/iorbitapp/orbit/tags)
+[![GitHub](https://img.shields.io/badge/GitHub-iorbitapp%2Forbit-blue)](https://github.com/iorbitapp/orbit) [![Version](https://img.shields.io/badge/version-v1.0.2-green)](https://github.com/iorbitapp/orbit/tags)
 
 承诺装置式轻量自控工具，Android 单端先行（PRD V1.8 DEC-001）。
 
@@ -10,6 +10,7 @@
 - `infra/docker-compose.yml` 本地 PostgreSQL + API
 - `开发进度.md` 阶段进展、验证结果与待办快照
 - `域名与备案说明.md` 域名 `iorbitapp.com` 现状、ICP 备案流程与备案后上线步骤
+- `版本号规则.md` `vX.Y.Z` 三段式版本号规则与历史 tag 映射
 
 ## 本地启动后端
 
@@ -86,7 +87,7 @@ bash /opt/orbit/infra/deploy-server.sh
 
 服务器已改为从 GitHub 拉取代码，本地仓库是唯一真相源：
 
-- 仓库：`https://github.com/iorbitapp/orbit`（分支 `main`，tag `v1.0`/`v1.1`/`v1.2`）
+- 仓库：`https://github.com/iorbitapp/orbit`（分支 `main`，tag `v1.0.0`/`v1.0.1`/`v1.0.2`，遵循 `版本号规则.md` 的 `vX.Y.Z` 三段式）
 - 服务器代码目录：`/opt/orbit-src`（git clone，只读 Deploy Key，走 `ssh.github.com:443`）
 - 服务器运行目录：`/opt/orbit`（保留 `.env.server` 密钥与 `infra_postgres_data` 数据卷）
 - 部署脚本：`/usr/local/bin/orbit-deploy`（**必须在仓库外**，否则回滚到旧 tag 时脚本会随 checkout 消失）
@@ -96,19 +97,19 @@ bash /opt/orbit/infra/deploy-server.sh
 ```bash
 orbit-deploy status              # 查看当前部署版本
 orbit-deploy update              # 拉取 main 最新并重建（保留数据）
-orbit-deploy update v1.2         # 部署指定 tag
-orbit-deploy rollback v1.1       # 回滚到指定 tag
+orbit-deploy update v1.0.2       # 部署指定 tag
+orbit-deploy rollback v1.0.1     # 回滚到指定 tag
 ```
 
 本地发布新版本：
 
 ```bash
 git add -A && git commit -m "..." && git push origin main   # 推 GitHub（SSH over 443，免 token）
-git tag -a v1.3 -m "..." && git push origin v1.3            # 打 tag（可选）
+git tag -a v1.0.3 -m "..." && git push origin v1.0.3        # 打 tag（遵循 vX.Y.Z，满10进位）
 # 服务器执行 orbit-deploy update 即可生效
 ```
 
-回滚演练已验证：v1.2 → v1.1 → v1.2 切换正常，`users` 表数据不变（2 条）。
+回滚演练已验证：v1.0.2 → v1.0.1 → v1.0.2 切换正常，`users` 表数据不变（2 条）。
 
 ## 已实现闭环
 
