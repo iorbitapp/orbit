@@ -1,5 +1,7 @@
 # 知止 Orbit（第一阶段）
 
+[![GitHub](https://img.shields.io/badge/GitHub-iorbitapp%2Forbit-blue)](https://github.com/iorbitapp/orbit) [![Version](https://img.shields.io/badge/version-v1.2-green)](https://github.com/iorbitapp/orbit/tags)
+
 承诺装置式轻量自控工具，Android 单端先行（PRD V1.8 DEC-001）。
 
 - `android/` Kotlin + Jetpack Compose + MVVM + Room + UsageStats
@@ -78,7 +80,35 @@ bash /opt/orbit/infra/deploy-server.sh
 1. **安全组**：需在腾讯云控制台放行 `TCP:8000`（系统内防火墙不算）。否则即使容器内健康，公网也连不上（连服务器自己访问自己的公网 IP 都会超时，这是判断依据）。
 2. **避坑**：Dockerfile 已把 pip 指向腾讯云镜像源并在构建时清理 `._*` AppleDouble 文件——国内服务器直连 PyPI 会失败，macOS 打包的 `._*.py` 会让 Alembic 报 `source code string cannot contain null bytes`。
 
-当前联调服务器：`1.15.102.120`（OpenCloudOS 9.6，部署目录 `/opt/orbit`）。
+当前联调服务器：`1.15.102.120`（OpenCloudOS 9.6）。
+
+### Git 版本化部署（推荐）
+
+服务器已改为从 GitHub 拉取代码，本地仓库是唯一真相源：
+
+- 仓库：`https://github.com/iorbitapp/orbit`（分支 `main`，tag `v1.0`/`v1.1`/`v1.2`）
+- 服务器代码目录：`/opt/orbit-src`（git clone，只读 Deploy Key，走 `ssh.github.com:443`）
+- 服务器运行目录：`/opt/orbit`（保留 `.env.server` 密钥与 `infra_postgres_data` 数据卷）
+- 部署脚本：`/usr/local/bin/orbit-deploy`（**必须在仓库外**，否则回滚到旧 tag 时脚本会随 checkout 消失）
+
+日常操作（在服务器 root 执行）：
+
+```bash
+orbit-deploy status              # 查看当前部署版本
+orbit-deploy update              # 拉取 main 最新并重建（保留数据）
+orbit-deploy update v1.2         # 部署指定 tag
+orbit-deploy rollback v1.1       # 回滚到指定 tag
+```
+
+本地发布新版本：
+
+```bash
+git add -A && git commit -m "..." && git push origin main   # 推 GitHub（SSH over 443，免 token）
+git tag -a v1.3 -m "..." && git push origin v1.3            # 打 tag（可选）
+# 服务器执行 orbit-deploy update 即可生效
+```
+
+回滚演练已验证：v1.2 → v1.1 → v1.2 切换正常，`users` 表数据不变（2 条）。
 
 ## 已实现闭环
 
