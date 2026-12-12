@@ -14,7 +14,7 @@ struct AccountScreen: View {
         OrbitBackground {
             ScrollView {
                 VStack(spacing: 16) {
-                    ScreenHeader("账号与安全", "绑定手机号后可用手机号登录", onBack: onBack)
+                    ScreenHeader(title: "账号与安全", subtitle: "绑定手机号后可用手机号登录", onBack: onBack)
 
                     GlassCard {
                         Text("手机号").font(.headline)
@@ -93,7 +93,7 @@ struct SubscriptionScreen: View {
         OrbitBackground {
             ScrollView {
                 VStack(spacing: 16) {
-                    ScreenHeader("会员订阅", onBack: onBack)
+                    ScreenHeader(title: "会员订阅", onBack: onBack)
                     GlassCard {
                         Text(vm.subscription?.active == true ? "Orbit Pro 已激活" : "免费版")
                             .font(.title3).fontWeight(.semibold)
@@ -129,7 +129,7 @@ struct ResultScreen: View {
         OrbitBackground {
             ScrollView {
                 VStack(spacing: 16) {
-                    ScreenHeader("本次结算")
+                    ScreenHeader(title: "本次结算")
                     GlassCard {
                         Text(result.status == "SETTLED" ? "专注完成" : "任务已结束")
                             .font(.title2).fontWeight(.semibold)

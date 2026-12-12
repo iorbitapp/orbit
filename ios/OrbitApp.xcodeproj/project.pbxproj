@@ -52,6 +52,7 @@
 		2544E5B1E7659A7BA6F06444 /* OrbitApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OrbitApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		186495F7DA296BF880DF3A22 = {
 			isa = PBXGroup;
+			path = OrbitApp;
 			children = (
 				0D8634B5C8F51B1E16A5338A /* Core */,
 				5D65C41B54D92A0A81CAF82E /* Features */,
@@ -190,7 +191,7 @@
 		};
 		D71BD8A0B6A6AA54EDBA6454 /* Products */ = {
 			isa = PBXGroup;
-			children = ( {PRODUCT} /* OrbitApp.app */, );
+			children = ( 2544E5B1E7659A7BA6F06444 /* OrbitApp.app */, );
 			name = Products;
 			sourceTree = "<group>";
 		};

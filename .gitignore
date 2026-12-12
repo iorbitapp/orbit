@@ -30,6 +30,10 @@ android/.kotlin/
 
 # iOS / Xcode 构建产物
 ios/DerivedData/
+ios/DerivedData2/
+ios/*/xcworkspace/
+ios/*/xcodeproj/project.xcworkspace/
+ios/*/xcuserdata/
 ios/*/xcuserdata/
 ios/*.xcodeproj/xcuserdata/
 ios/*.xcodeproj/project.xcworkspace/

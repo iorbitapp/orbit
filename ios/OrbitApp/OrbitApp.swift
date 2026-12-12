@@ -8,6 +8,28 @@ struct OrbitApp: App {
 
     enum Route: Hashable {
         case setup, focus, recharge, account, subscription, result(SessionResultDto)
+
+        // SessionResultDto 含非 Hashable 关联值，按 case 身份比较即可满足导航栈需求
+        static func == (lhs: Route, rhs: Route) -> Bool {
+            switch (lhs, rhs) {
+            case (.setup, .setup), (.focus, .focus), (.recharge, .recharge),
+                 (.account, .account), (.subscription, .subscription), (.result, .result):
+                return true
+            default:
+                return false
+            }
+        }
+
+        func hash(into hasher: inout Hasher) {
+            switch self {
+            case .setup: hasher.combine(0)
+            case .focus: hasher.combine(1)
+            case .recharge: hasher.combine(2)
+            case .account: hasher.combine(3)
+            case .subscription: hasher.combine(4)
+            case .result: hasher.combine(5)
+            }
+        }
     }
 
     var body: some Scene {
@@ -68,7 +90,7 @@ struct OrbitApp: App {
                 }
                 .padding(.bottom, 72)
 
-                LiquidGlassTabBar(selected: tab, tabs: .defaultTabs) { route in
+                LiquidGlassTabBar(selected: tab, tabs: LiquidGlassTab.defaultTabs) { route in
                     tab = route
                 }
             }

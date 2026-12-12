@@ -51,8 +51,8 @@ final class OrbitViewModel: ObservableObject {
                 let acc = try await api.createAnonymous(
                     deviceId: api.deviceId, consent: true, adult: true
                 )
-                api.token = acc.token
-                store.token = acc.token
+                api.token = acc.accessToken
+                store.token = acc.accessToken
                 store.hasConsented = true
             }
             let rule = try await api.currentRule()
@@ -71,7 +71,7 @@ final class OrbitViewModel: ObservableObject {
             self.ledger = (await led)?.items ?? []
             self.profile = await prof
             self.subscription = await sub
-            self.experiments = (await exp)?.items ?? []
+            self.experiments = Dictionary(uniqueKeysWithValues: (await exp)?.items.map { ($0.experimentKey, $0) } ?? [])
             self.insights = await ins
 
             ready = true
@@ -93,8 +93,8 @@ final class OrbitViewModel: ObservableObject {
             let acc = try await api.createAnonymous(
                 deviceId: api.deviceId, consent: true, adult: true
             )
-            api.token = acc.token
-            store.token = acc.token
+            api.token = acc.accessToken
+            store.token = acc.accessToken
             store.hasConsented = true
             needsConsent = false
             await refresh()
@@ -140,8 +140,8 @@ final class OrbitViewModel: ObservableObject {
                 requestId: challenge.requestId, code: code,
                 deviceId: api.deviceId, consent: true, adult: true
             )
-            api.token = acc.token
-            store.token = acc.token
+            api.token = acc.accessToken
+            store.token = acc.accessToken
             store.hasConsented = true
             smsChallenge = nil
             await refresh()
@@ -272,7 +272,7 @@ final class OrbitViewModel: ObservableObject {
         async let cards = try? api.bankCards()
         paymentCatalog = await catalog
         paymentOrders = (await orders)?.items ?? []
-        bankCards = await cards
+        bankCards = (await cards)?.items ?? []
     }
 
     func createOrder(productId: String, method: String) async -> PaymentOrderActionDto? {

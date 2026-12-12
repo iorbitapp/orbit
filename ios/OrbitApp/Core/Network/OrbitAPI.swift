@@ -28,7 +28,7 @@ enum APIError: Error, LocalizedError {
 /// 本地会话模型（对齐 Android SessionEntity，计时模式不需要真实目标应用）
 struct OrbitSession: Codable, Identifiable {
     let sessionId: String
-    let status: String
+    var status: String
     let mode: String
     var title: String?
     let durationSec: Int

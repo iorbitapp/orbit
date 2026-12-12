@@ -49,11 +49,13 @@ ios/
 ## 编译与运行
 
 前置条件：
-1. **同意 Xcode 许可**（本会话沙箱无法执行 sudo，需在本机终端手动跑一次）：
+1. **同意 Xcode 许可 + 切换开发者目录**（本会话沙箱无法执行 sudo，需在本机终端手动跑一次）：
    ```bash
    sudo xcodebuild -license accept
+   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
    ```
-2. Xcode 27.2（已安装），iOS 17+ SDK。
+   若 `xcodebuild` 报 “active developer directory ... is a command line tools instance”，说明它仍指向 CommandLineTools，执行上面第二条即可。
+2. Xcode 27.2（已安装），iOS 17+ SDK，并安装对应版本的 iOS 模拟器运行时（见下）。
 
 编译到模拟器：
 
@@ -66,8 +68,13 @@ xcodebuild -project OrbitApp.xcodeproj \
   -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath ./DerivedData \
   CODE_SIGNING_ALLOWED=NO \
+  OTHER_SWIFT_FLAGS='-Xfrontend -disable-sandbox' \
   build
 ```
+
+> 说明：`OTHER_SWIFT_FLAGS='-Xfrontend -disable-sandbox'` 是**自动化环境专用**参数。受限沙箱里 SwiftUI 的 `@State` 等宏插件（`swift-plugin-server`）会因 `sandbox_apply: Operation not permitted` 失败，加此参数可绕过；本机终端手动编译通常不需要。
+
+模拟器运行时：切换 Xcode 版本后旧版 iOS 15/16 运行时会失效，需用 `xcodebuild -downloadPlatform iOS` 下载当前 Xcode 对应的 iOS 27.2 运行时（约 8GB），下载完成后 `xcrun simctl list devices available` 才会列出可用设备。
 
 运行（选一个可用模拟器）：
 
