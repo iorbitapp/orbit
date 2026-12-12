@@ -91,7 +91,11 @@ xcrun simctl launch booted com.iorbitapp.orbit
 
 修改后端地址只需改这一行，然后清理 DerivedData 重编译。正式上线时改为 `https://你的域名/`（需完成 ICP 备案，见 `域名与备案说明.md`）。
 
-> 注意：iOS 默认 ATS 阻止明文 HTTP。联调时 xcconfig 已通过 Info.plist 的 `ORBIT_BASE_URL` 读取；若遇 ATS 拦截，需为联调域名添加 `NSAppTransportSecurity` 例外（正式版用 HTTPS 不需要）。
+> 注意：iOS 默认 ATS 阻止明文 HTTP。`Info.plist` 已为联调 IP `1.15.102.120` 添加 `NSAppTransportSecurity` 例外（Debug 联调用）；正式版切 HTTPS 后可移除该例外。
+>
+> 两个已修复的坑（2026-12-12）：
+> 1. `ORBIT_BASE_URL` 原先用 `$(ORBIT_BASE_URL)` 从 xcconfig 展开，但 URL 里的 `//` 被 xcconfig 当注释，构建后只剩 `http:`。现改为 Info.plist 直接写死联调地址，xcconfig 中的值加引号。修改后端地址时需同步改 Info.plist 与 xcconfig 两处。
+> 2. 没有 ATS 例外时真机/模拟器请求 HTTP 会报 `App Transport Security policy requires the use of a secure connection`，页面显示“离线”。已加例外解决。
 
 ## 已实现功能（对齐 Android）
 
