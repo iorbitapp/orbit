@@ -1,0 +1,11 @@
+{
+  "modelVersion": "6.0.0",
+  "name": "orbit",
+  "version": "1.0.2",
+  "description": "知止 Orbit 鸿蒙版（HarmonyOS NEXT / ArkTS）",
+  "main": "",
+  "author": "iorbitapp",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,0 +1,15 @@
+{
+  "networkSecurityConfig": {
+    "baseConfig": {
+      "cleartextTrafficPermitted": false
+    },
+    "domainConfig": [
+      {
+        "domains": [
+          { "includeSubdomains": true, "name": "1.15.102.120" }
+        ],
+        "cleartextTrafficPermitted": true
+      }
+    ]
+  }
+}

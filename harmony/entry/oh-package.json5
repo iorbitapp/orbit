@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.0.2",
+  "description": "知止 Orbit 主模块",
+  "main": "",
+  "author": "iorbitapp",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

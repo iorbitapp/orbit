@@ -1,0 +1,8 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "知止 Orbit 主模块" },
+    { "name": "EntryAbility_desc", "value": "知止 Orbit 入口" },
+    { "name": "EntryAbility_label", "value": "知止 Orbit" },
+    { "name": "internet_reason", "value": "用于连接 Orbit 服务端同步账户、光子账本与专注记录" }
+  ]
+}
