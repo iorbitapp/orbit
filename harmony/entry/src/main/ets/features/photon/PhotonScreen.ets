@@ -81,7 +81,9 @@ export struct PhotonScreen {
           .alignItems(HorizontalAlign.Start)
           .margin({ top: 20 })
 
-          PrimaryButton({ text: '充值光子', action: () => this.onRecharge() })
+          Column() {
+            PrimaryButton({ text: '充值光子', action: () => this.onRecharge() })
+          }
             .margin({ top: 20, bottom: 32 })
         }
         .width('100%')

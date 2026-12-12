@@ -209,11 +209,13 @@ export struct SetupScreen {
           .margin({ top: 16 })
       }
 
-      PrimaryButton({
-        text: '下一步：确认规则',
-        enabled: this.rules().length > 0,
-        action: () => { this.step = 1; }
-      })
+      Column() {
+        PrimaryButton({
+          text: '下一步：确认规则',
+          isEnabled: this.rules().length > 0,
+          action: () => { this.step = 1; }
+        })
+      }
       .margin({ top: 24 })
     }
     .width('100%')
@@ -273,9 +275,13 @@ export struct SetupScreen {
       .width('100%')
       .margin({ top: 20 })
 
-      PrimaryButton({ text: '开始专注', enabled: this.agreed, action: () => { this.start(); } })
+      Column() {
+        PrimaryButton({ text: '开始专注', isEnabled: this.agreed, action: () => { this.start(); } })
+      }
         .margin({ top: 20 })
-      GhostButton({ text: '返回修改', action: () => { this.step = 0; } })
+      Column() {
+        GhostButton({ text: '返回修改', action: () => { this.step = 0; } })
+      }
         .margin({ top: 10 })
     }
     .width('100%')

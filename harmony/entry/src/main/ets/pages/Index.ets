@@ -16,6 +16,14 @@ import { AccountScreen } from '../features/settings/AccountScreen';
 import { SubscriptionScreen } from '../features/settings/SubscriptionScreen';
 import { PaymentReturn } from '../features/payment/PaymentReturn';
 
+/** NavPathStack 的 param 不能传无类型对象字面量 */
+class EmptyParam {
+}
+
+class PaymentParam {
+  uri: string = '';
+}
+
 @Entry
 @Component
 struct Index {
@@ -43,7 +51,9 @@ struct Index {
 
   onPaymentReturn(): void {
     if (this.paymentReturn !== '') {
-      this.stack.pushPathByName('payment', { uri: this.paymentReturn });
+      const p: PaymentParam = new PaymentParam();
+      p.uri = this.paymentReturn;
+      this.stack.pushPathByName('payment', p);
       AppStorage.set<string>('orbit_payment_return', '');
     }
   }
@@ -56,7 +66,7 @@ struct Index {
           onChanged: () => { this.reload(); },
           onStart: () => {
             this.stack.pop();
-            this.stack.pushPathByName('focus', {});
+            this.stack.pushPathByName('focus', new EmptyParam());
           },
           onBack: () => { this.stack.pop(); }
         })
@@ -91,7 +101,7 @@ struct Index {
       }.hideTitleBar(true)
     } else if (name === 'payment') {
       NavDestination() {
-        PaymentReturn({ param: param as Record<string, Object>, onBack: () => { this.stack.pop(); } })
+        PaymentReturn({ uri: (param as PaymentParam).uri, onBack: () => { this.stack.pop(); } })
       }.hideTitleBar(true)
     }
   }
@@ -101,17 +111,17 @@ struct Index {
     if (this.tab === 'records') {
       RecordsScreen()
     } else if (this.tab === 'photon') {
-      PhotonScreen({ onRecharge: () => { this.stack.pushPathByName('recharge', {}); } })
+      PhotonScreen({ onRecharge: () => { this.stack.pushPathByName('recharge', new EmptyParam()); } })
     } else if (this.tab === 'profile') {
       SettingsScreen({
-        onAccount: () => { this.stack.pushPathByName('account', {}); },
-        onSubscription: () => { this.stack.pushPathByName('subscription', {}); },
+        onAccount: () => { this.stack.pushPathByName('account', new EmptyParam()); },
+        onSubscription: () => { this.stack.pushPathByName('subscription', new EmptyParam()); },
         onChanged: () => { this.reload(); }
       })
     } else {
       HomeScreen({
-        onStartFocus: () => { this.stack.pushPathByName('setup', {}); },
-        onOpenFocus: () => { this.stack.pushPathByName('focus', {}); },
+        onStartFocus: () => { this.stack.pushPathByName('setup', new EmptyParam()); },
+        onOpenFocus: () => { this.stack.pushPathByName('focus', new EmptyParam()); },
         onViewRecords: () => { this.tab = 'records'; },
         onShowResult: (result: SessionResultDto) => { this.stack.pushPathByName('result', result); }
       })
@@ -119,8 +129,9 @@ struct Index {
   }
 
   build() {
-    OrbitBackground() {
-      Navigation(this.stack) {
+    Stack() {
+      OrbitBackground() {
+        Navigation(this.stack) {
         Stack({ alignContent: Alignment.Bottom }) {
           if (this.snapshot.needsConsent) {
             ConsentScreen({ onReady: () => { this.load(); } })
@@ -215,6 +226,9 @@ struct Index {
       .navDestination(this.destinationBuilder)
       .width('100%')
       .height('100%')
+      }
     }
+    .width('100%')
+    .height('100%')
   }
 }

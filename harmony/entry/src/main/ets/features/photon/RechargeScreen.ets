@@ -54,7 +54,7 @@ export struct RechargeScreen {
   }
 
   /** 收银台拦截 alipays:// / weixin://，交给系统拉起外部 App */
-  private overrideUrl(request: webview.WebResourceRequest): boolean {
+  private overrideUrl(request: WebResourceRequest): boolean {
     const url: string = request.getRequestUrl();
     if (url.startsWith('alipays://') || url.startsWith('weixin://')) {
       const ctx = getContext(this) as common.UIAbilityContext;
@@ -224,7 +224,9 @@ export struct RechargeScreen {
                     .fontSize(13)
                     .fontColor(OrbitTheme.subInk)
                   if (this.isTestMode()) {
-                    GhostButton({ text: '添加测试银行卡', action: () => { this.bindTestCard(); } })
+                    Column() {
+                      GhostButton({ text: '添加测试银行卡', action: () => { this.bindTestCard(); } })
+                    }
                       .margin({ top: 12 })
                   }
                 } else {
@@ -265,25 +267,31 @@ export struct RechargeScreen {
           .width('100%')
           .margin({ top: 20 })
 
-          PrimaryButton({
-            text: '立即下单',
-            enabled: this.agreed && this.selectedProduct !== '' && this.selectedMethod !== '',
-            action: () => { this.placeOrder(); }
-          })
+          Column() {
+            PrimaryButton({
+              text: '立即下单',
+              isEnabled: this.agreed && this.selectedProduct !== '' && this.selectedMethod !== '',
+              action: () => { this.placeOrder(); }
+            })
+          }
           .margin({ top: 16 })
 
           if (this.lastAction) {
-            GlassCard() {
-              Text('订单号 ' + this.lastAction!.order.orderNo).fontSize(14).fontColor(OrbitTheme.ink)
-              Text(this.isTestMode()
-                ? '联调测试模式：订单已创建，点击模拟支付成功'
-                : '请在收银台完成支付，结果以服务端确认为准')
-                .fontSize(13)
-                .fontColor(OrbitTheme.subInk)
-                .margin({ top: 8 })
-              if (this.isTestMode()) {
-                GhostButton({ text: '测试确认支付', action: () => { this.testConfirm(); } })
-                  .margin({ top: 14 })
+            Column() {
+              GlassCard() {
+                Text('订单号 ' + this.lastAction!.order.orderNo).fontSize(14).fontColor(OrbitTheme.ink)
+                Text(this.isTestMode()
+                  ? '联调测试模式：订单已创建，点击模拟支付成功'
+                  : '请在收银台完成支付，结果以服务端确认为准')
+                  .fontSize(13)
+                  .fontColor(OrbitTheme.subInk)
+                  .margin({ top: 8 })
+                if (this.isTestMode()) {
+                  Column() {
+                    GhostButton({ text: '测试确认支付', action: () => { this.testConfirm(); } })
+                  }
+                    .margin({ top: 14 })
+            }
               }
             }
             .margin({ top: 16 })
@@ -295,7 +303,7 @@ export struct RechargeScreen {
               Web({ src: this.checkoutUrl, controller: this.controller })
                 .width('100%')
                 .height(360)
-                .onOverrideUrlLoading((request: webview.WebResourceRequest) => this.overrideUrl(request))
+                .onOverrideUrlLoading((request: WebResourceRequest) => this.overrideUrl(request))
                 .margin({ top: 10 })
             }
             .width('100%')

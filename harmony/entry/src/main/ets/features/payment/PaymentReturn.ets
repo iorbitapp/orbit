@@ -5,7 +5,7 @@ import { GlassCard, PrimaryButton, ScreenHeader, LoadingView, StatusPill } from 
 /** 支付回跳落地：解析 out_trade_no，按服务端状态轮询，不参与入账判定 */
 @Component
 export struct PaymentReturn {
-  param: Record<string, Object> = {};
+  uri: string = '';
   @State status: string = '';
   @State orderId: string = '';
   @State message: string = '正在确认支付结果…';
@@ -30,14 +30,13 @@ export struct PaymentReturn {
   }
 
   private parseOrderId(): string {
-    const uri = typeof this.param['uri'] === 'string' ? this.param['uri'] as string : '';
-    const idx = uri.indexOf('out_trade_no=');
+    const idx = this.uri.indexOf('out_trade_no=');
     if (idx >= 0) {
-      const rest = uri.substring(idx + 'out_trade_no='.length);
+      const rest = this.uri.substring(idx + 'out_trade_no='.length);
       const end = rest.indexOf('&');
       return end >= 0 ? rest.substring(0, end) : rest;
     }
-    return typeof this.param['orderId'] === 'string' ? this.param['orderId'] as string : '';
+    return typeof this.uri === 'string' && this.uri.indexOf('orderId=') >= 0 ? this.uri : '';
   }
 
   /** 页面可见时 2s 一次、最长 5 分钟；只以服务端状态入账 */
@@ -91,7 +90,9 @@ export struct PaymentReturn {
                 .fontColor(OrbitTheme.subInk)
                 .margin({ top: 10 })
             }
-            PrimaryButton({ text: '返回', action: () => this.onBack() })
+            Column() {
+              PrimaryButton({ text: '返回', action: () => this.onBack() })
+            }
               .margin({ top: 24, bottom: 32 })
           }
         }

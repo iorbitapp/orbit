@@ -50,16 +50,20 @@ export struct SubscriptionScreen {
           .alignItems(HorizontalAlign.Start)
           .margin({ top: 20 })
 
-          GlassCard() {
-            Text('鸿蒙版即将开放').fontSize(15).fontWeight(FontWeight.Medium).fontColor(OrbitTheme.amber)
-            Text('Google Play 订阅不适用于鸿蒙版。第二阶段将接入华为 IAP Kit，并在服务端增加鸿蒙订单验签后开放购买；当前不复用 Google Play 的 verify 路径。')
-              .fontSize(14)
-              .fontColor(OrbitTheme.subInk)
-              .margin({ top: 8 })
+          Column() {
+            GlassCard() {
+              Text('鸿蒙版即将开放').fontSize(15).fontWeight(FontWeight.Medium).fontColor(OrbitTheme.amber)
+              Text('Google Play 订阅不适用于鸿蒙版。第二阶段将接入华为 IAP Kit，并在服务端增加鸿蒙订单验签后开放购买；当前不复用 Google Play 的 verify 路径。')
+                .fontSize(14)
+                .fontColor(OrbitTheme.subInk)
+                .margin({ top: 8 })
+            }
           }
           .margin({ top: 20 })
 
-          GhostButton({ text: '返回', action: () => this.onBack() })
+          Column() {
+            GhostButton({ text: '返回', action: () => this.onBack() })
+          }
             .margin({ top: 24, bottom: 32 })
         }
         .width('100%')

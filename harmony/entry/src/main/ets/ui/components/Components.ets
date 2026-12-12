@@ -23,19 +23,19 @@ export struct GlassCard {
 @Component
 export struct PrimaryButton {
   text: string = '';
-  enabled: boolean = true;
+  isEnabled: boolean = true;
   action: () => void = () => {};
 
   build() {
     Button(this.text)
       .fontSize(16)
       .fontWeight(FontWeight.Medium)
-      .fontColor(this.enabled ? OrbitTheme.white : '#8A5B6EF5')
-      .backgroundColor(this.enabled ? OrbitTheme.indigo : OrbitTheme.primaryContainer)
+      .fontColor(this.isEnabled ? OrbitTheme.white : '#8A5B6EF5')
+      .backgroundColor(this.isEnabled ? OrbitTheme.indigo : OrbitTheme.primaryContainer)
       .borderRadius(OrbitTheme.r14)
       .height(54)
       .width('100%')
-      .enabled(this.enabled)
+      .enabled(this.isEnabled)
       .onClick(() => this.action())
   }
 }

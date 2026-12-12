@@ -98,27 +98,31 @@ export struct FocusScreen {
               .alignItems(HorizontalAlign.Center)
               .margin({ top: 30 })
 
-              GlassCard() {
-                Row() {
-                  Text('已封存').fontSize(14).fontColor(OrbitTheme.subInk).layoutWeight(1)
-                  Text(this.active()!.holdAmount.toString() + ' 光子')
-                    .fontSize(16)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(OrbitTheme.indigo)
+              Column() {
+                GlassCard() {
+                  Row() {
+                    Text('已封存').fontSize(14).fontColor(OrbitTheme.subInk).layoutWeight(1)
+                    Text(this.active()!.holdAmount.toString() + ' 光子')
+                      .fontSize(16)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(OrbitTheme.indigo)
+                  }
+                  .width('100%')
+                  Text(this.active()!.title ?? '本次专注')
+                    .fontSize(13)
+                    .fontColor(OrbitTheme.subInk)
+                    .margin({ top: 10 })
+                  Text('本模式不读取应用使用记录，完成以倒计时为准。')
+                    .fontSize(12)
+                    .fontColor(OrbitTheme.subInk)
+                    .margin({ top: 10 })
                 }
-                .width('100%')
-                Text(this.active()!.title ?? '本次专注')
-                  .fontSize(13)
-                  .fontColor(OrbitTheme.subInk)
-                  .margin({ top: 10 })
-                Text('本模式不读取应用使用记录，完成以倒计时为准。')
-                  .fontSize(12)
-                  .fontColor(OrbitTheme.subInk)
-                  .margin({ top: 10 })
               }
               .margin({ top: 30 })
 
-              GhostButton({ text: '提前结束', action: () => { this.showExitDialog = true; } })
+              Column() {
+                GhostButton({ text: '提前结束', action: () => { this.showExitDialog = true; } })
+              }
                 .margin({ top: 24 })
               Text('无法继续 / 系统异常？申请保护')
                 .fontSize(14)
@@ -168,20 +172,24 @@ export struct FocusScreen {
                   .margin({ top: 14 })
                   .onChange((v: string) => { this.protectReason = v; })
               }
-              PrimaryButton({
-                text: this.showProtectDialog ? '提交保护' : '确认提前结束',
-                action: () => {
-                  if (this.showProtectDialog) { this.protect(); } else { this.settle(true); }
-                }
-              })
+              Column() {
+                PrimaryButton({
+                  text: this.showProtectDialog ? '提交保护' : '确认提前结束',
+                  action: () => {
+                    if (this.showProtectDialog) { this.protect(); } else { this.settle(true); }
+                  }
+                })
+              }
               .margin({ top: 20 })
-              GhostButton({
-                text: '继续专注',
-                action: () => {
-                  this.showExitDialog = false;
-                  this.showProtectDialog = false;
-                }
-              })
+              Column() {
+                GhostButton({
+                  text: '继续专注',
+                  action: () => {
+                    this.showExitDialog = false;
+                    this.showProtectDialog = false;
+                  }
+                })
+              }
               .margin({ top: 10 })
             }
             .width('100%')

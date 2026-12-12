@@ -70,7 +70,7 @@ export struct ConsentScreen {
 
           PrimaryButton({
             text: this.busy ? '创建中…' : '同意并开始',
-            enabled: this.agreed && this.adult && !this.busy,
+            isEnabled: this.agreed && this.adult && !this.busy,
             action: () => { this.start(); }
           })
         }

@@ -2,13 +2,29 @@ import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import {
   camelize, snakify, mapSessionResult,
-  AnonymousAccountResponse, AccountProfileDto, SmsChallengeDto, RealNameDto,
+  AnonymousAccountResponse, AnonymousAccountRequest, AccountProfileDto, SmsChallengeDto, RealNameDto,
   SubscriptionDto, ExperimentsResponse, RuleEnvelope, SessionDto, SessionsPageDto,
   SessionResultDto, SessionCreateRequest, AccountDto, LedgerPageDto, RecordsResponse,
-  InsightsResponse, AppealDto, PaymentCatalogDto, PaymentOrderActionDto, PaymentOrdersDto,
+  InsightsResponse, AppealDto, AppealRequest, PaymentCatalogDto, PaymentOrderActionDto, PaymentOrdersDto,
   PaymentOrderStatusDto, BankCardsDto, BankCardDto, CardBindingActionDto,
-  EventBatchRequest, EventBatchResponse, ErrorEnvelope
+  CreatePaymentOrderRequest, SettleRequest,
+  EventBatchRequest, EventBatchResponse
 } from '../models/OrbitModels';
+
+/** 请求体必须显式声明 interface，ArkTS 不接受无类型的对象字面量 */
+interface PhoneRequest { phone: string; }
+interface CodeRequest { requestId: string; code: string; }
+interface PhoneLoginRequest {
+  requestId: string;
+  code: string;
+  deviceId: string;
+  consentVersion: string;
+  consentAccepted: boolean;
+  adultConfirmed: boolean;
+}
+interface RealNameRequest { name: string; idNumber: string; consentAccepted: boolean; }
+interface ReasonRequest { reason: string; }
+interface ConsentRequest { consentAccepted: boolean; }
 
 export class ApiError extends Error {
   code: string;
@@ -33,25 +49,14 @@ export class OrbitApi {
     return util.generateRandomUUID(true);
   }
 
-  private buildUrl(path: string, query?: Record<string, string>): string {
-    let url = OrbitApi.BASE_URL + path;
-    if (query) {
-      const parts: string[] = [];
-      const keys: string[] = Object.keys(query);
-      for (const key of keys) {
-        parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(query[key]));
-      }
-      if (parts.length > 0) {
-        url += '?' + parts.join('&');
-      }
-    }
-    return url;
+  private buildUrl(path: string): string {
+    return OrbitApi.BASE_URL + path;
   }
 
   /** 统一请求：token 注入、snake_case 请求体、camelCase 响应、错误码透传 */
   async request(method: http.RequestMethod, path: string, body?: Object,
-                query?: Record<string, string>, idempotencyKey?: string): Promise<Object> {
-    const url = this.buildUrl(path, query);
+                idempotencyKey?: string): Promise<Object> {
+    const url = this.buildUrl(path);
     const request = http.createHttp();
     const header: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -85,10 +90,14 @@ export class OrbitApi {
         let errMessage = '请求失败（' + code.toString() + '）';
         if (text.length > 0) {
           try {
-            const env = camelize(JSON.parse(text) as Object) as ErrorEnvelope;
-            if (env.error) {
-              errCode = env.error.code || errCode;
-              errMessage = env.error.message || errMessage;
+            const env: Record<string, Object> = camelize(JSON.parse(text) as Object);
+            const err = env['error'];
+            if (err !== undefined) {
+              const detail = err as Record<string, Object>;
+              const c = detail['code'];
+              const m = detail['message'];
+              if (typeof c === 'string') { errCode = c as string; }
+              if (typeof m === 'string') { errMessage = m as string; }
             }
           } catch (_) {
             // 非 JSON 错误体保留默认提示
@@ -97,7 +106,7 @@ export class OrbitApi {
         throw new ApiError(errCode, errMessage, code);
       }
       if (text.length === 0) {
-        return {};
+        return new Object();
       }
       return camelize(JSON.parse(text) as Object);
     } catch (e) {
@@ -113,12 +122,13 @@ export class OrbitApi {
   // ---------- 账户 ----------
 
   async createAnonymous(): Promise<AnonymousAccountResponse> {
-    return await this.request(http.RequestMethod.POST, 'api/v1/account/anonymous', {
+    const body: AnonymousAccountRequest = {
       deviceId: this.deviceId,
       consentVersion: OrbitApi.CONSENT_VERSION,
       consentAccepted: true,
       adultConfirmed: true
-    }) as AnonymousAccountResponse;
+    };
+    return await this.request(http.RequestMethod.POST, 'api/v1/account/anonymous', body) as AnonymousAccountResponse;
   }
 
   async accountProfile(): Promise<AccountProfileDto> {
@@ -126,34 +136,35 @@ export class OrbitApi {
   }
 
   async requestLoginCode(phone: string): Promise<SmsChallengeDto> {
-    return await this.request(http.RequestMethod.POST, 'api/v1/auth/phone/code',
-      { phone: phone }) as SmsChallengeDto;
+    const body: PhoneRequest = { phone: phone };
+    return await this.request(http.RequestMethod.POST, 'api/v1/auth/phone/code', body) as SmsChallengeDto;
   }
 
   async requestBindCode(phone: string): Promise<SmsChallengeDto> {
-    return await this.request(http.RequestMethod.POST, 'api/v1/account/phone/code',
-      { phone: phone }) as SmsChallengeDto;
+    const body: PhoneRequest = { phone: phone };
+    return await this.request(http.RequestMethod.POST, 'api/v1/account/phone/code', body) as SmsChallengeDto;
   }
 
   async phoneLogin(requestId: string, code: string): Promise<AnonymousAccountResponse> {
-    return await this.request(http.RequestMethod.POST, 'api/v1/auth/phone/login', {
+    const body: PhoneLoginRequest = {
       requestId: requestId,
       code: code,
       deviceId: this.deviceId,
       consentVersion: OrbitApi.CONSENT_VERSION,
       consentAccepted: true,
       adultConfirmed: true
-    }) as AnonymousAccountResponse;
+    };
+    return await this.request(http.RequestMethod.POST, 'api/v1/auth/phone/login', body) as AnonymousAccountResponse;
   }
 
   async bindPhone(requestId: string, code: string): Promise<AccountProfileDto> {
-    return await this.request(http.RequestMethod.POST, 'api/v1/account/phone/bind',
-      { requestId: requestId, code: code }) as AccountProfileDto;
+    const body: CodeRequest = { requestId: requestId, code: code };
+    return await this.request(http.RequestMethod.POST, 'api/v1/account/phone/bind', body) as AccountProfileDto;
   }
 
   async verifyRealName(name: string, idNumber: string): Promise<RealNameDto> {
-    return await this.request(http.RequestMethod.POST, 'api/v1/account/real-name',
-      { name: name, idNumber: idNumber, consentAccepted: true }) as RealNameDto;
+    const body: RealNameRequest = { name: name, idNumber: idNumber, consentAccepted: true };
+    return await this.request(http.RequestMethod.POST, 'api/v1/account/real-name', body) as RealNameDto;
   }
 
   async deleteAccount(): Promise<void> {
@@ -178,7 +189,7 @@ export class OrbitApi {
 
   async createSession(body: SessionCreateRequest): Promise<SessionDto> {
     return await this.request(http.RequestMethod.POST, 'api/v1/sessions', body,
-      undefined, body.idempotencyKey) as SessionDto;
+      body.idempotencyKey) as SessionDto;
   }
 
   async session(id: string): Promise<SessionDto> {
@@ -186,20 +197,21 @@ export class OrbitApi {
   }
 
   async sessions(page: number = 1, size: number = 20): Promise<SessionsPageDto> {
-    return await this.request(http.RequestMethod.GET, 'api/v1/sessions', undefined,
-      { page: page.toString(), page_size: size.toString() }) as SessionsPageDto;
+    return await this.request(http.RequestMethod.GET,
+      'api/v1/sessions?page=' + page.toString() + '&page_size=' + size.toString()) as SessionsPageDto;
   }
 
   async settle(id: string, idempotencyKey: string, exitRequested: boolean = false): Promise<SessionResultDto> {
+    const body: SettleRequest = { idempotencyKey: idempotencyKey, exitRequested: exitRequested };
     const raw = await this.request(http.RequestMethod.POST, 'api/v1/sessions/' + id + '/settle',
-      { idempotencyKey: idempotencyKey, exitRequested: exitRequested },
-      undefined, idempotencyKey) as Record<string, Object>;
+      body, idempotencyKey) as Record<string, Object>;
     return mapSessionResult(raw);
   }
 
   async protect(id: string, reason: string): Promise<SessionDto> {
+    const body: ReasonRequest = { reason: reason };
     return await this.request(http.RequestMethod.POST, 'api/v1/sessions/' + id + '/protect',
-      { reason: reason }) as SessionDto;
+      body) as SessionDto;
   }
 
   /** 计时模式不采集事件，仅保留契约封装，供平台能力开放后启用 */
@@ -215,23 +227,24 @@ export class OrbitApi {
   }
 
   async ledger(page: number = 1, size: number = 50): Promise<LedgerPageDto> {
-    return await this.request(http.RequestMethod.GET, 'api/v1/photon/ledger', undefined,
-      { page: page.toString(), page_size: size.toString() }) as LedgerPageDto;
+    return await this.request(http.RequestMethod.GET,
+      'api/v1/photon/ledger?page=' + page.toString() + '&page_size=' + size.toString()) as LedgerPageDto;
   }
 
   async records(days: number = 7): Promise<RecordsResponse> {
-    return await this.request(http.RequestMethod.GET, 'api/v1/records/daily', undefined,
-      { days: days.toString() }) as RecordsResponse;
+    return await this.request(http.RequestMethod.GET,
+      'api/v1/records/daily?days=' + days.toString()) as RecordsResponse;
   }
 
   async insights(days: number = 30): Promise<InsightsResponse> {
-    return await this.request(http.RequestMethod.GET, 'api/v1/records/insights', undefined,
-      { days: days.toString(), timezone: 'Asia/Shanghai' }) as InsightsResponse;
+    return await this.request(http.RequestMethod.GET,
+      'api/v1/records/insights?days=' + days.toString() + '&timezone=Asia/Shanghai') as InsightsResponse;
   }
 
   async submitAppeal(eventId: string, reason: string, note?: string): Promise<AppealDto> {
+    const body: AppealRequest = { reason: reason, note: note, appealKey: OrbitApi.uuid() };
     return await this.request(http.RequestMethod.POST, 'api/v1/events/' + eventId + '/appeals',
-      { reason: reason, note: note, appealKey: OrbitApi.uuid() }) as AppealDto;
+      body) as AppealDto;
   }
 
   // ---------- 支付 ----------
@@ -243,13 +256,14 @@ export class OrbitApi {
   async createPaymentOrder(productId: string, method: string,
                            cardBindingId?: string): Promise<PaymentOrderActionDto> {
     const key = OrbitApi.uuid();
-    return await this.request(http.RequestMethod.POST, 'api/v1/payments/orders', {
+    const body: CreatePaymentOrderRequest = {
       productId: productId,
       method: method,
       idempotencyKey: key,
       consentAccepted: true,
       cardBindingId: cardBindingId
-    }, undefined, key) as PaymentOrderActionDto;
+    };
+    return await this.request(http.RequestMethod.POST, 'api/v1/payments/orders', body, key) as PaymentOrderActionDto;
   }
 
   async paymentOrders(): Promise<PaymentOrdersDto> {
@@ -270,8 +284,9 @@ export class OrbitApi {
   }
 
   async startCardBinding(): Promise<CardBindingActionDto> {
+    const body: ConsentRequest = { consentAccepted: true };
     return await this.request(http.RequestMethod.POST, 'api/v1/payments/cards/bindings',
-      { consentAccepted: true }) as CardBindingActionDto;
+      body) as CardBindingActionDto;
   }
 
   async testConfirmCard(id: string): Promise<BankCardDto> {

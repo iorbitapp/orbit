@@ -92,12 +92,14 @@ export struct HomeScreen {
             .justifyContent(FlexAlign.SpaceBetween)
           }
 
-          PrimaryButton({
-            text: this.snapshot.activeSession ? '继续专注' : '开启专注',
-            action: () => {
-              if (this.snapshot.activeSession) { this.onOpenFocus(); } else { this.onStartFocus(); }
-            }
-          })
+          Column() {
+            PrimaryButton({
+              text: this.snapshot.activeSession ? '继续专注' : '开启专注',
+              action: () => {
+                if (this.snapshot.activeSession) { this.onOpenFocus(); } else { this.onStartFocus(); }
+              }
+            })
+          }
           .margin({ top: 20 })
 
           Column() {

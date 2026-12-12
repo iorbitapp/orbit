@@ -28,6 +28,14 @@ android/.kotlin/
 *.db
 /tmp/
 
+# HarmonyOS / hvigor 构建产物
+.hvigor/
+harmony/.hvigor/
+harmony/**/build/
+harmony/**/oh_modules/
+harmony/oh_modules/
+*.hap
+
 # iOS / Xcode 构建产物
 ios/DerivedData/
 ios/DerivedData2/

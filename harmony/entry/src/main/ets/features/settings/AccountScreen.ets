@@ -103,7 +103,9 @@ export struct AccountScreen {
                   .borderRadius(OrbitTheme.r14)
                   .margin({ top: 10 })
                   .onChange((value: string) => { this.code = value; })
-                PrimaryButton({ text: '提交验证码', action: () => { this.submitCode(); } })
+                Column() {
+                  PrimaryButton({ text: '提交验证码', action: () => { this.submitCode(); } })
+                }
                   .margin({ top: 10 })
               }
             }
@@ -133,7 +135,9 @@ export struct AccountScreen {
                 .borderRadius(OrbitTheme.r14)
                 .margin({ top: 10 })
                 .onChange((value: string) => { this.idNumber = value; })
-              PrimaryButton({ text: '提交认证', action: () => { this.realName(); } })
+              Column() {
+                PrimaryButton({ text: '提交认证', action: () => { this.realName(); } })
+              }
                 .margin({ top: 12 })
               Text('当前状态：' + (this.snapshot.profile?.realName.status ?? 'unverified'))
                 .fontSize(13)

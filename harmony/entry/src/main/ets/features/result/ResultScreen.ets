@@ -86,7 +86,9 @@ export struct ResultScreen {
             .alignItems(HorizontalAlign.Start)
             .margin({ top: 20 })
 
-            PrimaryButton({ text: '完成', action: () => this.onBack() })
+            Column() {
+              PrimaryButton({ text: '完成', action: () => this.onBack() })
+            }
               .margin({ top: 24, bottom: 32 })
           }
           .width('100%')
@@ -121,9 +123,13 @@ export struct ResultScreen {
                 .borderRadius(OrbitTheme.r14)
                 .margin({ top: 10 })
                 .onChange((v: string) => { this.appealNote = v; })
-              PrimaryButton({ text: '提交申诉', action: () => { this.submitAppeal(); } })
+              Column() {
+                PrimaryButton({ text: '提交申诉', action: () => { this.submitAppeal(); } })
+              }
                 .margin({ top: 20 })
-              GhostButton({ text: '取消', action: () => { this.showAppeal = false; } })
+              Column() {
+                GhostButton({ text: '取消', action: () => { this.showAppeal = false; } })
+              }
                 .margin({ top: 10 })
             }
             .width('100%')

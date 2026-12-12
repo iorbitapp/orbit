@@ -67,7 +67,9 @@ export struct SettingsScreen {
             .alignItems(HorizontalAlign.Start)
             .margin({ top: 20 })
 
-            GhostButton({ text: '注销账户', action: () => { this.showDeleteDialog = true; } })
+            Column() {
+              GhostButton({ text: '注销账户', action: () => { this.showDeleteDialog = true; } })
+            }
               .margin({ top: 24 })
 
             Text('版本 v1.0.2 · 数据仅在本机与匿名账户间同步，不收集通讯录、位置与应用内容，仅记录你主动选择的专注意图。')
@@ -104,9 +106,13 @@ export struct SettingsScreen {
                 .fontSize(14)
                 .fontColor(OrbitTheme.error)
                 .margin({ top: 8 })
-              PrimaryButton({ text: '确认注销', action: () => { this.deleteAccount(); } })
+              Column() {
+                PrimaryButton({ text: '确认注销', action: () => { this.deleteAccount(); } })
+              }
                 .margin({ top: 20 })
-              GhostButton({ text: '取消', action: () => { this.showDeleteDialog = false; } })
+              Column() {
+                GhostButton({ text: '取消', action: () => { this.showDeleteDialog = false; } })
+              }
                 .margin({ top: 10 })
             }
             .width('100%')
