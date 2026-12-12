@@ -33,7 +33,20 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>ORBIT_BASE_URL</key>
-	<string>$(ORBIT_BASE_URL)</string>
+	<string>http://1.15.102.120:8000/</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>1.15.102.120</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

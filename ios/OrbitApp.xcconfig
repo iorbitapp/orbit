@@ -1,6 +1,6 @@
 // Orbit iOS 构建配置
 // 联调后端地址；正式上线时改为 https://your.domain/
-ORBIT_BASE_URL = http://1.15.102.120:8000/
+ORBIT_BASE_URL = "http://1.15.102.120:8000/"
 
 PRODUCT_BUNDLE_IDENTIFIER = com.iorbitapp.orbit
 PRODUCT_NAME = OrbitApp
