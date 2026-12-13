@@ -1,7 +1,13 @@
 import SwiftUI
+import UIKit
 
 @main
 struct OrbitApp: App {
+    init() {
+        // 使用自绘悬浮胶囊底栏，强制隐藏 UIKit 原生 tabBar（包括 iOS 26+ 的玻璃背景）。
+        UITabBar.appearance().isHidden = true
+    }
+
     @StateObject private var vm = OrbitViewModel()
 
     /// 原生 TabView 的选中项。用 String 复用现有路由标识，避免改动各页面回调。
@@ -14,6 +20,18 @@ struct OrbitApp: App {
         #endif
     }()
     private static let tabOrder = ["home", "records", "photon", "profile"]
+
+    /// 只在当前分区根页面响应左右滑动，避免在详情/form 页误切 Tab，
+    /// 同时保留系统左边缘的返回手势。
+    private var selectedPathIsRoot: Bool {
+        switch tab {
+        case "home": return homePath.isEmpty
+        case "records": return recordsPath.isEmpty
+        case "photon": return photonPath.isEmpty
+        case "profile": return profilePath.isEmpty
+        default: return false
+        }
+    }
 
     /// 每个分区独立导航栈：TabView 作为根容器时，下钻页面不会覆盖底栏。
     @State private var homePath: [Route] = []
@@ -78,10 +96,10 @@ struct OrbitApp: App {
         }
     }
 
-    // MARK: - 原生液态玻璃底栏
+    // MARK: - 半透明悬浮底栏（支付宝风格 + 官方 Liquid Glass）
 
-    /// iOS 27 官方实现：TabView 自身绘制 Liquid Glass 底栏与左右切换时的系统形变。
-    /// 不添加任何自定义背景/material/blur，避免遮盖系统玻璃。
+    /// TabView 只负责页面管理与 selection；底栏用官方 glassEffect 自绘，
+    /// 因此既能得到支付宝式半透明胶囊，又保留 iOS 26+ 原生玻璃材质与选中形变。
     @ViewBuilder
     private var mainTabView: some View {
         let tabs = TabView(selection: $tab) {
@@ -93,22 +111,16 @@ struct OrbitApp: App {
                     onViewRecords: { tab = "records" }
                 )
             }
-            .modifier(TabSwipeModifier(selection: $tab, order: Self.tabOrder))
-            .tabItem { OrbitTabLabel(tab: .home) }
             .tag("home")
 
             tabNavigation(path: $recordsPath) {
                 RecordsScreen(vm: vm)
             }
-            .modifier(TabSwipeModifier(selection: $tab, order: Self.tabOrder))
-            .tabItem { OrbitTabLabel(tab: .records) }
             .tag("records")
 
             tabNavigation(path: $photonPath) {
                 PhotonScreen(vm: vm) { photonPath.append(.recharge) }
             }
-            .modifier(TabSwipeModifier(selection: $tab, order: Self.tabOrder))
-            .tabItem { OrbitTabLabel(tab: .photon) }
             .tag("photon")
 
             tabNavigation(path: $profilePath) {
@@ -119,17 +131,24 @@ struct OrbitApp: App {
                     onDeleteAccount: nil
                 )
             }
-            .modifier(TabSwipeModifier(selection: $tab, order: Self.tabOrder))
-            .tabItem { OrbitTabLabel(tab: .profile) }
             .tag("profile")
         }
-        .tint(OrbitTheme.accent)
+        .toolbar(.hidden, for: .tabBar)
 
-        if #available(iOS 26.0, *) {
-            tabs.tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            tabs
+        ZStack {
+            // TabView 留出底栏高度，内容不会被悬浮胶囊遮挡；胶囊本身贴底显示。
+            tabs.padding(.bottom, 84)
+            OrbitGlassTabBar(selection: $tab, tabs: LiquidGlassTab.defaultTabs)
+                .frame(maxHeight: .infinity, alignment: .bottom)
         }
+        .modifier(
+            TabSwipeModifier(
+                selection: $tab,
+                order: Self.tabOrder,
+                enabled: selectedPathIsRoot
+            )
+        )
+        .sensoryFeedback(.selection, trigger: tab)
     }
 
     /// 每个 tab 内部独立 NavigationStack，下钻时底栏保持可见。
@@ -179,24 +198,29 @@ struct OrbitApp: App {
     }
 }
 
-/// 左右滑动切换 Tab。玻璃与切换形变仍由系统 TabView 绘制，
-/// 这里只负责把水平手势翻译成 selection 变化；忽略左边缘以保护系统返回手势。
+/// 左右滑动切换 Tab。手势挂在整屏容器上，因此悬浮底栏区域也能响应；
+/// 只改 selection，玻璃形变仍由官方 glassEffect / TabView 绘制。
 private struct TabSwipeModifier: ViewModifier {
     @Binding var selection: String
     let order: [String]
+    let enabled: Bool
 
     func body(content: Content) -> some View {
         content.simultaneousGesture(
-            DragGesture(minimumDistance: 60)
+            DragGesture(minimumDistance: 40)
                 .onEnded { value in
-                    guard value.startLocation.x > 32 else { return }
+                    guard enabled else { return }
+                    // 保护系统左边缘返回手势
+                    guard value.startLocation.x > 28 else { return }
                     let dx = value.translation.width
                     let dy = value.translation.height
-                    guard abs(dx) > 80, abs(dx) > abs(dy) * 1.5 else { return }
+                    guard abs(dx) > 60, abs(dx) > abs(dy) * 1.8 else { return }
                     guard let index = order.firstIndex(of: selection) else { return }
                     let next = index + (dx < 0 ? 1 : -1)
                     guard order.indices.contains(next) else { return }
-                    selection = order[next]
+                    withAnimation(.smooth(duration: 0.28)) {
+                        selection = order[next]
+                    }
                 }
         )
     }

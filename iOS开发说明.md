@@ -42,7 +42,7 @@ ios/
     │   ├── Photon/                      # 光子 + 充值
     │   └── Settings/                    # 我的 + 账户 + 订阅 + 隐私同意 + 结果
     └── UI/
-        ├── Components/                  # GlassCard / 按钮 / Tab 标签（底栏由系统 TabView 绘制）
+        ├── Components/                  # GlassCard / 按钮 / 悬浮半透明底栏（官方 glassEffect + glassEffectID）
         └── Theme/OrbitTheme.swift       # 与 Android 一致的配色
 ```
 
@@ -234,26 +234,27 @@ xcrun devicectl device install app \
 ### 浅色/深色模式适配规范（2026-12-13）
 
 - **不锁外观**：`OrbitApp.swift` 不再使用 `.preferredColorScheme(.light)`，App 跟随系统设置；`Info.plist` 未指定 `UIUserInterfaceStyle`，即系统自动。
-- **动态语义色**：`ios/OrbitApp/UI/Theme/OrbitTheme.swift` 中的 `ink / subInk / mist / primaryContainer / surfaceVariant / outline / cardFill / cardBorder / 背景渐变` 均通过 `Color(uiColor: UIColor { traits in ... })` 提供浅色与深色两套值。系统切换外观时 SwiftUI 自动重绘，无需手动监听或重启。底栏玻璃由系统绘制，不再自定义玻璃层。
+- **动态语义色**：`ios/OrbitApp/UI/Theme/OrbitTheme.swift` 中的 `ink / subInk / mist / primaryContainer / surfaceVariant / outline / cardFill / cardBorder / 背景渐变` 均通过 `Color(uiColor: UIColor { traits in ... })` 提供浅色与深色两套值。系统切换外观时 SwiftUI 自动重绘，无需手动监听或重启。底栏玻璃色也走同一套语义色，见下方章节。
 - **品牌色与文字对比度**：`indigo` 作为按钮/进度条填充保持与 Android 一致；文字与图标改用高对比的 `accent / mintText / amberText / errorText`，避免深色模式小字发暗。品牌填充上的白字统一用 `OrbitTheme.onBrand`，Toast 彩色底上的前景用 `toastText`（深色模式状态色变亮后自动改深字）。
-- **玻璃导航**：底栏改为 iOS 26+/27 原生 `TabView`，Liquid Glass 材质、选中胶囊与切换形变完全由系统绘制，详见下方「iOS 27 Liquid Glass 底栏适配」。
+- **玻璃导航**：底栏改为支付宝风格半透明悬浮胶囊，iOS 26+ 用官方 `glassEffect / GlassEffectContainer / glassEffectID`，旧系统降级为 `.ultraThinMaterial`，详见下方「支付宝风格半透明悬浮底栏」。
 - **系统控件**：`TextField / Toggle / Alert` 使用系统默认动态颜色，仅在 `Toggle.tint` 与 `SwitchToggleStyle(tint:)` 传入 `OrbitTheme.accent`。
 - **验证**：`xcodebuild ... -sdk iphonesimulator` **BUILD SUCCEEDED**；iPhone 17 与 iPhone 18 Pro 模拟器分别执行 `xcrun simctl ui <udid> appearance light|dark` 并重启 App 截图，确认「今日页」「隐私同意页」在两种模式下背景/卡片/文字/底栏均清晰可读，无白底白字或黑底黑字。
 - **新增页面约定**：不得写死 `Color.white/black` 作为背景或正文色；新增文字优先继承系统 `.primary`，或使用 `OrbitTheme.ink / subInk`，状态文字使用带 `Text` 后缀的语义色。
 
-### iOS 27 Liquid Glass 底栏适配（2026-12-13）
+### 支付宝风格半透明悬浮底栏（2026-12-13）
 
-- **官方结论**：Liquid Glass 底栏自 iOS 26 引入、iOS 27 微调。标准做法是把底栏交给原生 `TabView`：玻璃材质、悬浮、选中胶囊以及左右切换时的形变全部由系统绘制。`glassEffect / GlassEffectContainer / glassEffectID` 只用于自定义控件，不能复刻系统 tab bar 行为；HIG 也要求少给栏加自定义背景与染色。
-- **实现**：`OrbitApp.swift` 改为 `TabView(selection:) + .tabItem + .tag`；四个分区各自持有 `NavigationStack`，下钻时底栏保持可见。iOS 26+ 用 `#available` 追加 `.tabBarMinimizeBehavior(.onScrollDown)`，旧系统自动降级为普通 TabView。
-- **图标**：`.tabItem` 只提取 `Label` 中的图标/文字，自绘 `Path` 图标会被系统忽略；改用 HIG 推荐的填充版 SF Symbols：`sunrise.fill / chart.bar.fill / bolt.fill / person.crop.circle.fill`。选中/未选中着色、Dynamic Type 与无障碍由系统接管。
-- **左右滑动**：`TabSwipeModifier` 用 `DragGesture` 把水平滑动翻译成 selection 变化（忽略左边缘以保护系统返回手势）；玻璃形态与滑移仍由系统 TabView 绘制，没有自绘指示器，因此与系统效果一致。
-- **验证**：Xcode 27.2 / iOS 27.2 模拟器 BUILD SUCCEEDED；浅色与深色截图确认系统玻璃胶囊、图标、文字、选中态正常。DEBUG 构建可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab 截图，确认选中胶囊随 selection 移动并透出下方内容。
-- **边界**：iOS 27 的 `TabRole.prominent`、系统透明度滑块、Reduce Transparency / Increase Contrast 均由系统自动处理；本项目未使用 prominent tab。自动化环境无 UI 注入权限，手势触发的逐帧动画未做录屏，仅验证 selection 切换后的系统呈现。
+- **视觉目标**：参考支付宝深色模式底栏——窄胶囊、半透明、贴底悬浮，选中项亮蓝色光晕，图标/文字清晰。浅色偏白、深色偏抬升面，低透明度让下方内容隐约可见。
+- **官方 API**：iOS 26+ 用 `GlassEffectContainer` + `.glassEffect(.regular.tint(_).interactive(true), in: Capsule())`；选中光晕用 `.glassEffectID("orbit.tab.selection", in: namespace)`，在四个 Tab 间平滑形变。iOS 25 及更早用 `.ultraThinMaterial` 降级。
+- **实现**：`TabView(selection:)` 只管页面与 selection；四个分区各自持有 `NavigationStack`。原生 tabBar 通过 `.toolbar(.hidden, for: .tabBar)` **加** `UITabBar.appearance().isHidden = true` 双重隐藏——后者必须，否则 iOS 27 会留下一个空的玻璃胶囊。自绘 `OrbitGlassTabBar` 覆盖在 ZStack 底部，`tabs.padding(.bottom, 84)` 避免内容被遮挡。
+- **图标与选中**：填充版 SF Symbols `sunrise.fill / chart.bar.fill / bolt.fill / person.crop.circle.fill`；选中态为 `OrbitTheme.glassSelection` 蓝色圆形光晕 + 白色图标 + 蓝色标签，未选中走 `glassIcon / glassLabel` 语义色。
+- **左右滑动**：`TabSwipeModifier` 挂在整屏 ZStack 而非单个 Tab 内容，因此悬浮底栏区域也能滑动。仅当前分区根页面响应，详情/form 页不误切；保留左边缘 28pt 给系统返回手势；阈值 60pt 且水平位移占优 1.8 倍。切换只改 selection，玻璃形变由 `glassEffectID` 完成，并加 `.sensoryFeedback(.selection)` 触觉确认。
+- **验证**：Xcode 27.2 / iOS 27.2 模拟器 **BUILD SUCCEEDED**；浅色首页与深色记录页截图确认半透明胶囊贴底、蓝色选中态与文字对比度正常。DEBUG 构建可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab 复核选中位置。
+- **边界**：Reduce Transparency / Increase Contrast 由系统 `glassEffect` 自动处理。自动化环境无 UI 注入权限，手势逐帧动画未录屏，仅验证 selection 切换后的最终呈现；滑动阈值与根页面限制由代码约束保证。
 
 ## 已实现功能（对齐 Android）
 
 - 隐私同意 → 匿名账户创建 → 自动连接远程后端
-- 四个 Tab：今日 / 记录 / 光子 / 我的（原生 Liquid Glass 底栏 + 填充 SF Symbols）
+- 四个 Tab：今日 / 记录 / 光子 / 我的（支付宝风格半透明悬浮底栏 + 填充 SF Symbols）
 - 开启专注：模式 / 时长 / 专注意图 / 规则确认
 - 计时专注：倒计时 / 完成结算 / 提前结束 / 主动保护
 - 光子账本、流水明细、充值下单与联调模拟支付

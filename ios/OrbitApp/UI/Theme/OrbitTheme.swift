@@ -50,7 +50,18 @@ enum OrbitTheme {
     static let backgroundMiddle = Color(light: 0xF1F5FC, dark: 0x111A2D)
     static let backgroundBottom = Color(light: 0xF7F5FE, dark: 0x141B30)
 
-    // 底栏 Liquid Glass 由 iOS 26+ 原生 TabView 绘制，不在此自定义玻璃层。
+    // MARK: - 悬浮半透明底栏（支付宝风格 + 官方 Liquid Glass）
+
+    /// 胶囊玻璃的着色：浅色偏白、深色偏抬升面，保持半透明可见下方内容。
+    static let glassBarTint = Color(light: 0xFFFFFF, dark: 0x1A2337,
+                                    lightAlpha: 0.34, darkAlpha: 0.28)
+    static let glassBarStroke = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
+                                      lightAlpha: 0.75, darkAlpha: 0.14)
+    /// 选中项的蓝色光晕，参考支付宝底栏的强识别选中态。
+    static let glassSelection = Color(light: 0x1677FF, dark: 0x2F8BFF)
+    static let glassIcon = Color(light: 0x4A5568, dark: 0xC9D2E3)
+    static let glassLabel = Color(light: 0x4A5568, dark: 0xC9D2E3)
+    static let glassSelectedLabel = Color(light: 0x1677FF, dark: 0x9CCBFF)
 
     /// 品牌填充色上的固定前景（靛蓝按钮/选中 chip/进行中卡片，两种模式均为白字）。
     static let onBrand = Color.white
