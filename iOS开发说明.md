@@ -224,6 +224,13 @@ xcrun devicectl device install app \
 > 1. `ORBIT_BASE_URL` 原先用 `$(ORBIT_BASE_URL)` 从 xcconfig 展开，但 URL 里的 `//` 被 xcconfig 当注释，构建后只剩 `http:`。现改为 Info.plist 直接写死联调地址，xcconfig 中的值加引号。修改后端地址时需同步改 Info.plist 与 xcconfig 两处。
 > 2. 没有 ATS 例外时真机/模拟器请求 HTTP 会报 `App Transport Security policy requires the use of a secure connection`，页面显示“离线”。已加例外解决。
 
+### 真机专项坑（2026-12-13）
+
+- **签名设置必须写进 pbxproj**：只写 xcconfig 的 `DEVELOPMENT_TEAM` 在 GUI 构建时不生效，产物是 `code object is not signed at all`，装真机报 `No code signature found`。已在 target 的 Debug/Release buildSettings 显式写入 `CODE_SIGN_IDENTITY = "Apple Development"` + `DEVELOPMENT_TEAM = 484DUD7MWQ` + `CODE_SIGN_STYLE = Automatic`。`xcodebuild` 命令行读不到 GUI 新登录的账号（偏好同步延迟），但 profile 落盘后直接用本地 profile 签名即可，无需 `-allowProvisioningUpdates`。
+- **深色模式白底白字**：手机开深色模式时，未显式设色的 `Text` 跟随系统变白，而背景是固定浅色渐变，导致标题/Toggle 文案看不见。已在 `WindowGroup` 加 `.preferredColorScheme(.light)` 全局锁浅色，并给同意页标题、卡片标题、Toggle 文案显式 `.foregroundColor(OrbitTheme.ink)`。
+- **真机截图**：`xcrun devicectl device capture screenshot --device <UDID> --destination <path>`；安装 `device install app`；启动 `device process launch --terminate-existing <bundleid>`。首次启动需在手机「设置 > 通用 > VPN 与设备管理」信任开发者证书。
+- 以上均已真机验证（iPhone 17 Pro「青苹果」，iOS 27）：App 成功启动、同意页文字清晰、签名 profile 绑定设备 UDID。
+
 ## 已实现功能（对齐 Android）
 
 - 隐私同意 → 匿名账户创建 → 自动连接远程后端
