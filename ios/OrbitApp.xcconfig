@@ -12,5 +12,5 @@ CODE_SIGN_STYLE = Automatic
 // 真机调试必填：Xcode → Settings → Accounts 选中账号后右侧团队列表的 10 位 ID
 // 或在 Xcode 的 Signing & Capabilities 里直接选 Team（会自动写入 project.pbxproj）
 // 留空时只能在模拟器上运行，真机会报 "requires a development team"
-DEVELOPMENT_TEAM =
+DEVELOPMENT_TEAM = 484DUD7MWQ
 TARGETED_DEVICE_FAMILY = 1,2

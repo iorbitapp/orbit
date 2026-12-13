@@ -59,6 +59,8 @@ struct OrbitApp: App {
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: vm.notice)
+            // 全局锁定浅色：背景是固定浅色渐变，深色模式下未显式设色的文字会变白导致白底白字
+            .preferredColorScheme(.light)
         }
     }
 
