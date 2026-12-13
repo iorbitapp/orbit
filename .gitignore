@@ -37,7 +37,7 @@ harmony/oh_modules/
 *.hap
 
 # iOS / Xcode 构建产物
-ios/DerivedData/
+ios/DerivedData*/
 ios/DerivedData2/
 ios/*/xcworkspace/
 ios/*/xcodeproj/project.xcworkspace/

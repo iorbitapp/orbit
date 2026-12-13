@@ -85,6 +85,133 @@ xcrun simctl install booted DerivedData/Build/Products/Debug-iphonesimulator/Orb
 xcrun simctl launch booted com.iorbitapp.orbit
 ```
 
+## 真机调试（安装到自己的 iPhone）
+
+### 前置条件
+
+| 项 | 要求 | 说明 |
+| --- | --- | --- |
+| iPhone 系统 | **iOS 17.0 或更高** | 工程 `IPHONEOS_DEPLOYMENT_TARGET = 17.0`，低于此版本装不上 |
+| Mac | 已装 Xcode 27.2 | 需能覆盖手机的系统版本 |
+| 账号 | Apple ID 即可，无需付费 | 见下方"免费 vs 付费" |
+| 数据线 | USB 连接（首次必须） | 首次配对后可用 Wi-Fi 调试 |
+
+**免费 Apple ID 足够跑通本项目**：本版采用计时模式，不依赖 `FamilyControls` / `DeviceActivity` 等需 Apple 特批的 entitlement，也不需要推送、健康数据、iCloud，只用网络请求。因此个人免费账号签名即可完整运行全部功能。
+
+### 免费账号 vs 付费开发者账号
+
+| | 免费 Apple ID | 付费开发者账号（¥688/年） |
+| --- | --- | --- |
+| 签名有效期 | **7 天**，过期 App 打不开，需重新用 Xcode 装一次 | 1 年 |
+| 可注册设备数 | 每年 3 台 | 100 台 |
+| TestFlight / 上架 | 不支持 | 支持 |
+| 能力（entitlement） | 仅基础能力 | 全部（推送、HealthKit 等） |
+| 适用 | 自用调试 | 内测分发、上架 |
+
+### 步骤一：Xcode 登录 Apple ID
+
+1. 打开 Xcode → 菜单 `Xcode > Settings…`（旧版为 Preferences）→ **Accounts** 标签。
+2. 左下角 `+` → 选 **Apple ID** → 输入 Apple ID 与密码 → 完成双重认证。
+3. 登录后左侧会显示你的账号，右侧 `Team` 列表里能看到个人团队（形如 `你的名字 (Personal Team)`）。
+
+> 这一步必须你本人操作：需要 Apple ID 密码与手机上的 6 位验证码，无法脚本化。
+
+### 步骤二：连接 iPhone 并开启开发者模式
+
+1. USB 线连接 iPhone 与 Mac。手机上弹出「要信任此电脑吗？」→ 点**信任**并输入锁屏密码。
+2. iPhone 上打开 **设置 > 隐私与安全性 > 开发者模式** → 打开开关 → **重启手机** → 重启后弹窗点「打开」并输入密码。
+   - 该入口只在手机**连接过 Xcode / 安装过描述文件后**才会出现；如果找不到，先做步骤四的第一次运行，再回来开。
+3. 确认 Mac 识别到设备：
+   ```bash
+   xcrun devicectl list devices
+   ```
+   真机会显示 `available` / `connected`，且 `Reality` 列为 `physical`（模拟器显示 `simulated`）。
+
+### 步骤三：配置签名（关键一步）
+
+当前 `ios/OrbitApp.xcconfig` 里 `DEVELOPMENT_TEAM =` 是**空值**，必须填上，否则报
+`Signing for "OrbitApp" requires a development team`。
+
+**方式 A：Xcode 图形界面（推荐）**
+
+1. `File > Open` 打开 `ios/OrbitApp.xcodeproj`。
+2. 左侧选项目 → TARGETS 选 `OrbitApp` → **Signing & Capabilities** 标签。
+3. 勾选 **Automatically manage signing**。
+4. **Team** 下拉选择你的 `Personal Team`（免费）或公司团队。
+5. 若报 Bundle Identifier 被占用，把 `Bundle Identifier` 改成全局唯一值，例如 `com.你的名字.orbit`（免费账号下这个 ID 必须没被别的团队注册过）。
+6. 配置会自动写入 `project.pbxproj`，无需手改。
+
+**方式 B：改 xcconfig（适合命令行 / CI）**
+
+1. 查 Team ID：Xcode → Settings → Accounts → 选中账号 → 右侧团队列表里的 10 位 ID；或登录 [developer.apple.com/account](https://developer.apple.com/account) → Membership 查看。
+2. 编辑 `ios/OrbitApp.xcconfig`：
+   ```
+   DEVELOPMENT_TEAM = ABCDE12345
+   ```
+3. 免费账号还需保证 `PRODUCT_BUNDLE_IDENTIFIER` 唯一，必要时同步改这一行。
+
+### 步骤四：运行到真机
+
+**方式 A：Xcode 点运行**
+
+1. 顶部工具栏的设备选择器里选你的 iPhone（不再是模拟器）。
+2. 点 ▶️ Run（`⌘R`）。
+3. 首次会显示 `Preparing device…` 并拷贝调试支持包，iPhone 17 系列约 2–5 分钟，请勿拔线。
+4. 编译完成后 App 自动启动。
+
+**方式 B：命令行**
+
+```bash
+cd ios
+# 先确认设备已连接
+xcrun devicectl list devices
+
+xcodebuild -project OrbitApp.xcodeproj \
+  -scheme OrbitApp \
+  -configuration Debug \
+  -destination 'platform=iOS,id=<设备UDID>' \
+  -derivedDataPath ./DerivedData \
+  -allowProvisioningUpdates \
+  build
+
+# 安装（derivedDataPath 下的 .app）
+xcrun devicectl device install app \
+  --device <设备UDID> \
+  DerivedData/Build/Products/Debug-iphoneos/OrbitApp.app
+```
+
+- `-allowProvisioningUpdates` 让 xcodebuild 自动创建/更新描述文件，**缺了它命令行签名会失败**。
+- 真机构建产物在 `Debug-iphoneos/`（模拟器是 `Debug-iphonesimulator/`），不能用模拟器产物装真机。
+- UDID 用 `xcrun devicectl list devices` 输出的 `Identifier` 列。
+
+### 步骤五：首次打开被拦截的处理
+
+首次运行若 App 图标是灰的、点开提示「未受信任的开发者」：
+
+1. iPhone 打开 **设置 > 通用 > VPN 与设备管理**。
+2. 在「开发者 App」下点你的 Apple ID。
+3. 点 **信任 "你的 Apple ID"** → 确认。
+4. 回到桌面重新打开 App。
+
+### 真机联调注意点
+
+- **后端地址**：`Info.plist` 已写死 `http://1.15.102.120:8000/`，且为该 IP 加了 ATS 例外，手机连 4G 或任意 Wi-Fi 都能访问（不要求与 Mac 同网段）。
+- **验证连通**：手机浏览器打开 `http://1.15.102.120:8000/api/v1/health`，应返回 `{"status":"ok"}`。若打不开，先查腾讯云安全组 8000 端口。
+- **清空数据重测同意页**：删掉 App 重装即可（`token` 与 `consent` 存在 UserDefaults，卸载会清除）。
+- **7 天过期**：免费账号签名到期后 App 闪退/打不开，重连 Mac 用 Xcode 再 Run 一次即可，数据不丢（服务端账户仍在，重装后用同一 `device_id` 会新建匿名账户，光子从 1000 起）。
+- **不要用模拟器产物**：`Debug-iphonesimulator` 的 `.app` 是 arm64-simulator 架构，装到真机会报 `The application does not have a valid signature` 或直接安装失败。
+
+### 常见报错对照
+
+| 报错 | 原因 | 处理 |
+| --- | --- | --- |
+| `Signing for "OrbitApp" requires a development team` | `DEVELOPMENT_TEAM` 为空 | 按步骤三填 Team |
+| `No profiles for 'com.iorbitapp.orbit' were found` | 未开自动签名或 ID 被占 | 勾 Automatically manage signing；改唯一 Bundle ID |
+| `The application does not have a valid signature` | 把模拟器产物装到了真机 | 改用 `Debug-iphoneos` 产物 |
+| `Unable to install ... developer mode disabled` | 未开开发者模式 | 设置 > 隐私与安全性 > 开发者模式 |
+| App 打开即闪退（签名 7 天后） | 免费证书过期 | 用 Xcode 重新 Run |
+| 页面显示「离线」 | 手机访问不到后端 / ATS | 浏览器测 health 接口；确认 Info.plist 的 ATS 例外仍在 |
+
 ## 后端连接
 
 默认指向联调服务器 `http://1.15.102.120:8000/`，配置在 `ios/OrbitApp.xcconfig` 的 `ORBIT_BASE_URL`。
