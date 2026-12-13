@@ -64,20 +64,27 @@ struct OrbitGlassTabBar: View {
                                     dragOffset = 0
                                     return
                                 }
-                                // dx<0 向左滑 → index 增大；raw 为连续位置
-                                let raw = CGFloat(dragStartIndex) - dx / tabWidth
-                                let clamped = min(max(raw, 0), CGFloat(tabs.count - 1))
-                                let nearest = Int(clamped.rounded())
-                                guard tabs.indices.contains(nearest) else { return }
-                                if tabs[nearest].route != selection {
-                                    selection = tabs[nearest].route
-                                }
-                                // 让光晕停在当前 Tab 与相邻 Tab 之间的跟手位置
-                                dragOffset = (CGFloat(nearest) - clamped) * tabWidth
+                                // p 为连续 Tab 位置：手指向左(p 变小) → 选中左侧 Tab，图标跟手走
+                                let p = min(
+                                    max(CGFloat(dragStartIndex) + dx / tabWidth, 0),
+                                    CGFloat(tabs.count - 1)
+                                )
+                                // 拖拽中不改 selection，避免页面/图标反复跳变；只让图标跟手
+                                dragOffset = (p - CGFloat(dragStartIndex)) * tabWidth
                             }
-                            .onEnded { _ in
+                            .onEnded { value in
                                 isDragging = false
+                                let dx = value.translation.width
+                                let p = min(
+                                    max(CGFloat(dragStartIndex) + dx / tabWidth, 0),
+                                    CGFloat(tabs.count - 1)
+                                )
+                                let target = Int(p.rounded())
                                 withAnimation(.smooth(duration: 0.22)) {
+                                    if tabs.indices.contains(target),
+                                       tabs[target].route != selection {
+                                        selection = tabs[target].route
+                                    }
                                     dragOffset = 0
                                 }
                             }
@@ -111,7 +118,6 @@ struct OrbitGlassTabBar: View {
                         ZStack {
                             if selection == tab.route {
                                 SelectionHalo(namespace: glassNamespace)
-                                    .offset(x: dragOffset)
                             }
                             Image(systemName: tab.systemImage)
                                 .font(.system(size: 19, weight: .semibold))
@@ -132,8 +138,11 @@ struct OrbitGlassTabBar: View {
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
+                    // 整个选中项（光晕 + 图标 + 文字）跟手移动，松手归位
+                    .offset(x: selection == tab.route ? dragOffset : 0)
                 }
                 .buttonStyle(.plain)
+                .allowsHitTesting(!isDragging)
                 .accessibilityLabel(tab.label)
                 .accessibilityIdentifier("tab.\(tab.route)")
             }
