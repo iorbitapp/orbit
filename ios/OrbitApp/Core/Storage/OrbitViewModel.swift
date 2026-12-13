@@ -26,6 +26,8 @@ final class OrbitViewModel: ObservableObject {
 
     let api = OrbitAPI.shared
     let store = OrbitStore.shared
+    /// 离开 App 检测（对齐 Android FocusMonitorService 的违规事件上报）
+    let focusMonitor = FocusLifecycleMonitor.shared
 
     var activeSession: OrbitSession? { store.activeSession }
     var sessions: [OrbitSession] { store.sessions }
@@ -33,6 +35,15 @@ final class OrbitViewModel: ObservableObject {
 
     init() {
         api.token = store.token
+        #if DEBUG
+        // 自动化验收：用指定 token 覆盖本地偏好（由 App 自己写入，避免容器偏好缓存不一致）
+        if let debugToken = ProcessInfo.processInfo.environment["ORBIT_DEBUG_TOKEN"], !debugToken.isEmpty {
+            store.token = debugToken
+            api.token = debugToken
+        }
+        #endif
+        focusMonitor.configure()
+        focusMonitor.onInterruption = { [weak self] text in self?.notice = text }
         if store.hasConsented && store.token != nil {
             Task { await refresh() }
         } else {
@@ -211,6 +222,7 @@ final class OrbitViewModel: ObservableObject {
                 ruleVersion: dto.ruleVersion
             )
             store.saveSession(session)
+            focusMonitor.beginSession(sessionId: dto.sessionId)
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -218,9 +230,11 @@ final class OrbitViewModel: ObservableObject {
         }
     }
 
-    /// 计时完成，手动确认结算（iOS 无前台事件，不上传任何事件）
+    /// 计时完成 / 提前结束结算：先把未上报的「离开 App」中断事件补齐，
+    /// 否则服务端结算时读不到事件、不会按规则扣除。
     func settleActive(exitRequested: Bool = false) async -> SessionResultDto? {
         guard let active = store.activeSession else { return nil }
+        await focusMonitor.flush()
         busy = true
         defer { busy = false }
         do {
@@ -234,6 +248,7 @@ final class OrbitViewModel: ObservableObject {
             done.endAt = Date()
             done.result = result
             store.saveSession(done)
+            focusMonitor.endSession()
             await refreshAccount()
             return result
         } catch {
@@ -253,6 +268,7 @@ final class OrbitViewModel: ObservableObject {
             protected.protectionReason = dto.protectionReason ?? reason
             protected.endAt = Date()
             store.saveSession(protected)
+            focusMonitor.endSession()
         } catch {
             errorMessage = error.localizedDescription
         }

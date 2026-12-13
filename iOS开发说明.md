@@ -9,18 +9,19 @@ iOS 版采用**计时模式**，与 Android 的核心玩法有本质差异，这
 
 | 能力 | Android（UsageStats） | iOS 版 |
 |---|---|---|
-| 读取前台 App 切换事件 | ✅ 实时 | ❌ 沙箱禁止 |
+| 读取前台 App 切换事件（含具体包名） | ✅ 实时 | ❌ 沙箱禁止 |
+| 检测「用户离开本 App」 | ✅ 前台服务常驻 | ✅ UIApplication 生命周期（不识别具体 App） |
 | 读取单个 App 使用时长 | ✅ | ⚠️ 仅 Screen Time API 聚合值，且需 Apple 特权审批 |
-| 本版实现 | 事件驱动扣光子 | **倒计时 + 手动确认完成** |
+| 本版实现 | 事件驱动扣光子 | **倒计时 + 离开 App 中断事件 + 手动确认完成** |
 | 目标应用 | 真实应用列表 | 「专注意图」标签（不读取真实应用清单） |
-| 结算依据 | 事件聚合 | 计时完成 / 提前结束 / 主动保护 |
+| 结算依据 | 事件聚合 | 计时完成 / 提前结束 / 主动保护 / 离开 App 中断事件 |
 
 Apple 官方明确（App Store 审核 + 沙箱规则）：普通 App 无法读取用户安装了哪些 App、也无法读取其他 App 的使用明细。唯一合规路径是 FamilyControls / DeviceActivity，但：
 - 需要向 Apple 申请 `Family Controls` entitlement（每个 bundle ID 单独审批）；
 - 需要用户系统级 Screen Time 授权；
 - 只能拿到聚合统计，拿不到逐秒的前台切换事件。
 
-因此本版不接入 Screen Time，改用计时模式——**所有账户、光子账本、支付、规则确认、结算、申诉链路完全对齐后端，只有"事件来源"不同**。
+因此本版不接入 Screen Time，改用**计时模式 + App 生命周期检测**：iOS 无法知道「打开了哪个 App」，但用户切到其它 App / 回主屏时本 App 必然进入后台，据此生成一次「离开 App」中断事件并上报 `events:batch`，由服务端按规则版本结算扣除（与 Android 的违规事件链路一致）。**所有账户、光子账本、支付、规则确认、结算、申诉链路完全对齐后端，只有"事件来源"不同**。
 
 ## 工程结构
 
@@ -35,7 +36,8 @@ ios/
     │   └── Assets.xcassets/AppIcon.appiconset  # 应用图标（1024 原图 + 全尺寸）
     ├── Core/
     │   ├── Models/OrbitModels.swift     # 全部 DTO（对齐 Android OrbitApi.kt）
-    │   ├── Network/OrbitAPI.swift       # URLSession 封装，32 个接口方法
+    │   ├── Network/OrbitAPI.swift       # URLSession 封装，接口方法
+    │   ├── Platform/FocusLifecycleMonitor.swift  # 离开 App 检测 + 中断事件上报
     │   └── Storage/                     # OrbitStore 持久化 + OrbitViewModel
     ├── Features/
     │   ├── Setup/SetupScreen.swift      # 开启专注（两步配置）
@@ -261,12 +263,30 @@ xcrun devicectl device install app \
 - `Assets.xcassets` 已加入 `project.pbxproj` 的 Resources build phase；Debug/Release 的 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 保持不变。构建产物内确认 `AppIcon60x60@2x.png`、`AppIcon76x76@2x~ipad.png`、`Assets.car` 及 Info.plist 的 `CFBundleIconName = AppIcon`；模拟器主屏截图确认图标已显示（iOS 18+ 会自动叠加圆角/玻璃样式）。
 - **边界**：Reduce Transparency / Increase Contrast 由系统 `glassEffect` 自动处理。自动化环境无 UI 注入权限，手势逐帧动画未录屏，仅验证 selection 切换后的最终呈现；滑动阈值与根页面限制由代码约束保证。
 
+### 离开 App 检测与中断结算（2026-12-13）
+
+- **问题**：此前 iOS 专注只有手动「提前结束」算退出，专注期间打开其它 App 检测不到、也没有任何中断或扣除。
+- **实现**：`ios/OrbitApp/Core/Platform/FocusLifecycleMonitor.swift`（`FocusLifecycleMonitor`，由 `OrbitViewModel` 持有并在 init 时 `configure()`）：
+  - 监听 `UIApplication.didEnterBackgroundNotification` / `willEnterForegroundNotification`；进入后台即认为用户离开了 Orbit（切到其它 App 或回主屏），记录离开段起始时间与固定 `eventId`，持久化到 `UserDefaults`。
+  - **锁屏排除**：`protectedDataWillBecomeUnavailableNotification` 与 `UIApplication.shared.isProtectedDataAvailable` 判定为锁屏/息屏时清除离开段，不做中断，保持「息屏/锁屏不影响计时」。
+  - **误触过滤**：离开不足 `touch_threshold_sec`(3s) 不上报；后台任务被提前唤醒且仍在后台时保留该段，等稍后或回前台补报。
+  - **上报**：`OrbitAPI.uploadEvents` → `POST /api/v1/sessions/{id}/events:batch`，事件 `category=short_video`、`app_token=external_app`、`source=app_lifecycle`、`confidence=0.9`，时间与 `plannedEndAt + 60s` 对齐服务端 grace 窗口；`eventId` 固定保证后台上报 / 回前台 / 重启补报幂等（服务端 `dedup_key` 再去重一次）。
+  - **后台尽力上报**：进入后台时 `beginBackgroundTask` + 最多 5 次间隔 5 秒的 flush，用户不回 App 也能记录；回前台 `willEnterForeground` 与专注页 `onAppear` 再兜底一次。发送本地通知「专注已中断」（`beginSession` 时预请求通知权限）。
+  - **结算联动**：`OrbitViewModel.settleActive` 先 `await focusMonitor.flush()` 再调用 settle，确保服务端结算时读得到事件；`protectActive` 与会话结束会清除残留段。App 启动时 `configure()` 也会补报被杀进程遗留的段。
+  - **违规扣除开关**：开启专注页的「违规扣除」不再只是说明，状态写入 `orbit_punishment_enabled`；关闭时只提示中断、不上传事件。
+- **UI**：`FocusScreen` 展示「已中断 N 次」状态胶囊与卡片计数、文案改为「切到其它 App 或回主屏会被检测为中断」；`SetupScreen` 同步规则说明，提前结束弹窗列出中断次数。
+- **验证**（Xcode 27.2 / iOS 27.2 模拟器 + 公网后端 1.15.102.120）：
+  - DEBUG 钩子 `SIMCTL_CHILD_ORBIT_DEBUG_LEAVE=<秒>` 模拟离开、`SIMCTL_CHILD_ORBIT_DEBUG_SESSION=<sessionId>` 指定服务端会话、`SIMCTL_CHILD_ORBIT_DEBUG_TOKEN=<token>` 指定验收 token（仅 DEBUG 生效）。
+  - 模拟 8 秒离开：`flush uploaded accepted=1`，结算返回 `D=10` 且 `deductions` 含 `VIOLATION_DEDUCT`，首页「今日扣除」从 0 变 10。
+  - 真实前后台切换（`simctl openurl` 打开 Safari → `simctl launch` 回 Orbit）：后台 5 秒自动 `accepted=1`，结算同样扣除 10 光子；日志确认 `didEnterBackground → flush → upload`。
+- **边界**：无法识别具体 App 名称/使用时长（需 Family Controls 特权）；未设置锁屏密码的设备锁屏可能被记为中断，可用「申请保护」豁免；后台任务约 30 秒，长期离开靠回前台/结算时补报。
+
 ## 已实现功能（对齐 Android）
 
 - 隐私同意 → 匿名账户创建 → 自动连接远程后端
 - 四个 Tab：今日 / 记录 / 光子 / 我的（支付宝风格半透明悬浮底栏 + 填充 SF Symbols）
 - 开启专注：模式 / 时长 / 专注意图 / 规则确认
-- 计时专注：倒计时 / 完成结算 / 提前结束 / 主动保护
+- 计时专注：倒计时 / 完成结算 / 提前结束 / 主动保护 / 离开 App 中断检测与违规扣除
 - 光子账本、流水明细、充值下单与联调模拟支付
 - 记录页：统计概览 / 近 7 日趋势 / 最佳时段
 - 账户：手机号绑定 / 实名认证（测试供应商）
@@ -274,7 +294,7 @@ xcrun devicectl device install app \
 
 ## 未覆盖（Android 有但 iOS 本版不做）
 
-- 前台应用事件采集与扣除（平台限制，见上表）
+- 识别具体前台应用名称与单个 App 使用时长（平台限制，需 Family Controls 特权；本版用生命周期检测替代）
 - Google Play 订阅验证（iOS 应走 StoreKit 2，待后续接入）
 - App Link 支付回跳（需 Universal Links + 域名备案）
-- 后台 WorkManager 补报（iOS 用 BGTaskScheduler，计时模式不需要）
+- 常驻后台监测服务（iOS 后台任务约 30 秒，长期离开由回前台 / 结算时补报）

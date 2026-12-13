@@ -50,6 +50,7 @@
 		5169C4F6486CAFC95D50B467 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../OrbitApp.xcconfig"; sourceTree = "<group>"; };
 		9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>"; };
+		7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLifecycleMonitor.swift; sourceTree = "<group>"; };
 		2544E5B1E7659A7BA6F06444 /* OrbitApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OrbitApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		186495F7DA296BF880DF3A22 = {
 			isa = PBXGroup;
@@ -71,9 +72,18 @@
 			children = (
 				5072E70D029D37A043101F80 /* Models */,
 				48C725EE2B36721AB53FBC14 /* Network */,
+				7A1B2C3D4E5F60718293A4B7 /* Platform */,
 				D20AB4549106319FA0028C5E /* Storage */,
 			);
 			path = Core;
+			sourceTree = "<group>";
+		};
+		7A1B2C3D4E5F60718293A4B7 /* Platform */ = {
+			isa = PBXGroup;
+			children = (
+				7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */,
+			);
+			path = Platform;
 			sourceTree = "<group>";
 		};
 		5D65C41B54D92A0A81CAF82E /* Features */ = {
@@ -218,6 +228,7 @@
 				7E959FA7ACBB307358184166 /* Components.swift in Sources */,
 				E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */,
 				29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */,
+				7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -239,6 +250,7 @@
 		E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4893A8321670B7DB6CEBB937 /* LiquidGlassTabBar.swift */; };
 		29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */; };
 		9F1A2B3C4D5E6F708192A3C5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */; };
+		7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */; };
 		56D9DEB7209CC2B39E593F03 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;

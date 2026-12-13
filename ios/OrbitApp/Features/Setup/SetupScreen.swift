@@ -65,6 +65,8 @@ struct SetupScreen: View {
     private func start() {
         guard !starting, !vm.busy, acknowledged else { return }
         starting = true
+        // 「违规扣除」开关真正生效：关闭时只提示中断、不上传事件
+        vm.focusMonitor.punishmentEnabled = punishmentEnabled
         Task { @MainActor in
             let ok = await vm.startSession(
                 mode: mode,
@@ -102,7 +104,10 @@ struct SetupScreen: View {
                 }
             }
         }
-        .onAppear { applyRecommendationIfNeeded() }
+        .onAppear {
+            punishmentEnabled = vm.focusMonitor.punishmentEnabled
+            applyRecommendationIfNeeded()
+        }
         .onReceive(vm.$experiments) { _ in applyRecommendationIfNeeded() }
     }
 
@@ -206,7 +211,7 @@ struct SetupScreen: View {
                 Image(systemName: "info.circle.fill")
                     .font(.system(size: 15))
                     .foregroundStyle(OrbitTheme.mintText)
-                Text("iOS 版采用计时模式，专注期间以倒计时为准，不读取其他应用。")
+                Text("iOS 版不读取具体应用使用记录，但会检测离开 App：切到其它应用或回主屏即记为中断，按规则在结算时扣除；锁屏/息屏不影响计时。")
                     .font(.system(size: 13))
                     .foregroundStyle(OrbitTheme.subInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -219,7 +224,7 @@ struct SetupScreen: View {
                     Text("违规扣除")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(OrbitTheme.ink)
-                    Text("计时模式下不读取其他应用使用记录；该开关仅作规则说明，结算以倒计时完成为准。")
+                    Text("开启后，检测到离开 App 会上传中断事件并在结算时按规则扣除；关闭则只提示、不扣光子。")
                         .font(.system(size: 13))
                         .foregroundStyle(OrbitTheme.subInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -249,13 +254,13 @@ struct SetupScreen: View {
                 ruleLine("专注意图", sessionTitle)
                 ruleLine(
                     "违规扣除",
-                    punishmentEnabled ? "按规则扣除（计时模式下通常无应用事件）" : "已关闭（仅展示）"
+                    punishmentEnabled ? "离开 App 记为中断，结算时按规则扣除" : "已关闭（仅提示，不扣除）"
                 )
                 ruleLine("保护规则", "权限失效、系统异常等情形按保护结算，不按违规处理")
                 ruleLine("申诉说明", "结果页可对扣除提交申诉，复核期间不重复扣除")
                 ruleLine("规则版本", vm.rule?.ruleVersion ?? "rv-default")
 
-                Text("扣减合计不会超过本次封存额度；iOS 计时模式以倒计时完成为准。")
+                Text("扣减合计不会超过本次封存额度；离开 App 的中断事件会一并计入结算。")
                     .font(.system(size: 13))
                     .foregroundStyle(OrbitTheme.subInk)
                     .fixedSize(horizontal: false, vertical: true)

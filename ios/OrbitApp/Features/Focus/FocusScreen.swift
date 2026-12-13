@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// 「专注中」页面：纯计时模式，锁屏不影响；完成/提前结束由用户动作触发结算。
+/// 「专注中」页面：倒计时为准，锁屏不影响；离开 App 由 FocusLifecycleMonitor 检测为中断，
+/// 完成/提前结束结算前会先把中断事件上报服务端。
 struct FocusScreen: View {
     @ObservedObject var vm: OrbitViewModel
+    @ObservedObject private var monitor = FocusLifecycleMonitor.shared
 
     let session: OrbitSession
     let onFinished: () -> Void
@@ -48,7 +50,14 @@ struct FocusScreen: View {
 
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(spacing: 10) {
-                            StatusPill(text: "计时中", color: OrbitTheme.mintText)
+                            StatusPill(
+                                text: monitor.interruptionCount > 0
+                                    ? "已中断 \(monitor.interruptionCount) 次"
+                                    : "计时中",
+                                color: monitor.interruptionCount > 0
+                                    ? OrbitTheme.amberText
+                                    : OrbitTheme.mintText
+                            )
                             Text(countdown)
                                 .font(.system(size: 62, weight: .light, design: .monospaced))
                                 .foregroundStyle(OrbitTheme.ink)
@@ -76,10 +85,28 @@ struct FocusScreen: View {
                                 Divider()
                                     .background(OrbitTheme.outline)
 
-                                Text("息屏/锁屏不会影响计时。")
+                                HStack {
+                                    Text("本次中断")
+                                        .font(.system(size: 14))
+                                        .foregroundStyle(OrbitTheme.subInk)
+                                    Spacer(minLength: 8)
+                                    Text("\(monitor.interruptionCount) 次")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(
+                                            monitor.interruptionCount > 0
+                                                ? OrbitTheme.amberText
+                                                : OrbitTheme.ink
+                                        )
+                                }
+
+                                Divider()
+                                    .background(OrbitTheme.outline)
+
+                                Text("息屏/锁屏不会影响计时；切到其它 App 或回主屏会被检测为中断。")
                                     .font(.system(size: 13))
                                     .foregroundStyle(OrbitTheme.subInk)
-                                Text("本模式不读取应用使用记录，完成以倒计时为准。")
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text("中断会按规则记录并在结算时扣除，iOS 无法识别具体应用名称。")
                                     .font(.system(size: 13))
                                     .foregroundStyle(OrbitTheme.subInk)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +139,11 @@ struct FocusScreen: View {
                 }
             }
         }
-        .onAppear { now = Date() }
+        .onAppear {
+            now = Date()
+            // 回到专注页时补报未上传的中断事件（通知未达/被系统挂起时的兜底）
+            Task { await vm.focusMonitor.flush() }
+        }
         .onReceive(timer) { now = $0 }
         .task {
             if remainingSec == 0 { settle(exitRequested: false) }
@@ -126,7 +157,7 @@ struct FocusScreen: View {
             }
             Button("继续专注", role: .cancel) {}
         } message: {
-            Text("提前结束将立即结算：本次封存 \(session.holdAmount) 光子，未扣除部分按规则返还；是否额外扣除以当前规则为准。计时模式下没有应用事件扣除。")
+            Text("提前结束将立即结算：本次封存 \(session.holdAmount) 光子，未扣除部分按规则返还；已检测到的 \(monitor.interruptionCount) 次离开中断会一并按规则扣除。")
         }
         .alert("申请保护结算", isPresented: $showProtectDialog) {
             TextField("请填写原因", text: $protectReason)

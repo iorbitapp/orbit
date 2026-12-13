@@ -239,6 +239,11 @@ final class OrbitAPI {
         try await request("POST", "api/v1/sessions/\(id)/protect", body: ProtectRequest(reason: reason))
     }
 
+    /// 上报应用事件批次（iOS 用生命周期检测生成「离开 App」中断候选事件）
+    func uploadEvents(sessionId: String, body: EventBatchRequest) async throws -> EventBatchResponse {
+        try await request("POST", "api/v1/sessions/\(sessionId)/events:batch", body: body)
+    }
+
     // MARK: - 光子账本与记录
 
     func photonAccount() async throws -> AccountDto {
