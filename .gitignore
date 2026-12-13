@@ -51,5 +51,5 @@ ios/build/
 
 # WorkBuddy 内部记忆与配置
 .workbuddy/
-*.mp4
+# 参考录屏等本地视频素材
 *.mp4
