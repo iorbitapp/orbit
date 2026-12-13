@@ -50,29 +50,7 @@ enum OrbitTheme {
     static let backgroundMiddle = Color(light: 0xF1F5FC, dark: 0x111A2D)
     static let backgroundBottom = Color(light: 0xF7F5FE, dark: 0x141B30)
 
-    // MARK: - 液态玻璃导航层
-
-    static let glassOverlay = Color(light: 0xFFFFFF, dark: 0x0E172A,
-                                    lightAlpha: 0.55, darkAlpha: 0.48)
-    static let glassStroke = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
-                                   lightAlpha: 0.95, darkAlpha: 0.14)
-    static let glassHighlight = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
-                                      lightAlpha: 0.90, darkAlpha: 0.18)
-
-    static let lensStart = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
-                                 lightAlpha: 0.78, darkAlpha: 0.12)
-    static let lensSelectedEnd = Color(light: 0xFFFFFF, dark: 0x5B6EF5,
-                                       lightAlpha: 0.38, darkAlpha: 0.32)
-    static let lensUnselectedEnd = Color(light: 0xE8F0FF, dark: 0xFFFFFF,
-                                         lightAlpha: 0.30, darkAlpha: 0.05)
-    static let lensStrokeSelected = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
-                                          lightAlpha: 0.85, darkAlpha: 0.16)
-    static let lensStrokeNormal = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
-                                        lightAlpha: 0.60, darkAlpha: 0.08)
-    static let lensGlow = Color(light: 0xFFFFFF, dark: 0xA8B4FF,
-                                lightAlpha: 0.45, darkAlpha: 0.22)
-    static let selectionStroke = Color(light: 0xFFFFFF, dark: 0xFFFFFF,
-                                       lightAlpha: 0.60, darkAlpha: 0.12)
+    // 底栏 Liquid Glass 由 iOS 26+ 原生 TabView 绘制，不在此自定义玻璃层。
 
     /// 品牌填充色上的固定前景（靛蓝按钮/选中 chip/进行中卡片，两种模式均为白字）。
     static let onBrand = Color.white
