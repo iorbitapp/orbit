@@ -135,11 +135,10 @@ struct OrbitApp: App {
         }
         .toolbar(.hidden, for: .tabBar)
 
-        ZStack {
+        ZStack(alignment: .bottom) {
             // TabView 留出底栏高度，内容不会被悬浮胶囊遮挡；胶囊本身贴底显示。
             tabs.padding(.bottom, 84)
             OrbitGlassTabBar(selection: $tab, tabs: LiquidGlassTab.defaultTabs)
-                .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .modifier(
             TabSwipeModifier(
@@ -210,6 +209,8 @@ private struct TabSwipeModifier: ViewModifier {
             DragGesture(minimumDistance: 40)
                 .onEnded { value in
                     guard enabled else { return }
+                    // 底栏自带按住拖拽切换，整屏手势排除底部区域，避免一次拖拽切两次
+                    guard value.startLocation.y < UIScreen.main.bounds.height - 110 else { return }
                     // 保护系统左边缘返回手势
                     guard value.startLocation.x > 28 else { return }
                     let dx = value.translation.width

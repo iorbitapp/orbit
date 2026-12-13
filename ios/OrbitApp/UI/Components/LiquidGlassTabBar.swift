@@ -22,34 +22,84 @@ extension LiquidGlassTab {
 }
 
 /// 支付宝风格悬浮胶囊底栏。
-/// iOS 26+ 使用官方 `glassEffect` / `GlassEffectContainer` / `glassEffectID`，
-/// 选中光晕在四个 Tab 间平滑形变；旧系统降级为 `.ultraThinMaterial`。
+/// iOS 26+ 用官方 `glassEffect` / `GlassEffectContainer` / `glassEffectID`；
+/// 按住胶囊左右拖动时，选中光晕实时跟手并按 Tab 宽度吸附切换。
 struct OrbitGlassTabBar: View {
     @Binding var selection: String
     let tabs: [LiquidGlassTab]
 
     @Namespace private var glassNamespace
+    @State private var dragOffset: CGFloat = 0
+    @State private var isDragging = false
+    @State private var dragStartIndex = 0
+
+    private var currentIndex: Int {
+        tabs.firstIndex { $0.route == selection } ?? 0
+    }
 
     var body: some View {
-        Group {
-            if #available(iOS 26.0, *) {
-                GlassEffectContainer(spacing: 8) { barContent }
-            } else {
+        GeometryReader { proxy in
+            // 外层 16pt 左右留白 + 内层 8pt 左右内边距
+            let tabWidth = max(1, (proxy.size.width - 48) / CGFloat(tabs.count))
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
                 barContent
+                    .modifier(GlassCapsuleModifier())
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .stroke(OrbitTheme.glassBarStroke, lineWidth: 0.8)
+                    )
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 8)
+                            .onChanged { value in
+                                if !isDragging {
+                                    dragStartIndex = currentIndex
+                                    isDragging = true
+                                }
+                                let dx = value.translation.width
+                                guard abs(dx) > 6 else {
+                                    dragOffset = 0
+                                    return
+                                }
+                                // dx<0 向左滑 → index 增大；raw 为连续位置
+                                let raw = CGFloat(dragStartIndex) - dx / tabWidth
+                                let clamped = min(max(raw, 0), CGFloat(tabs.count - 1))
+                                let nearest = Int(clamped.rounded())
+                                guard tabs.indices.contains(nearest) else { return }
+                                if tabs[nearest].route != selection {
+                                    selection = tabs[nearest].route
+                                }
+                                // 让光晕停在当前 Tab 与相邻 Tab 之间的跟手位置
+                                dragOffset = (CGFloat(nearest) - clamped) * tabWidth
+                            }
+                            .onEnded { _ in
+                                isDragging = false
+                                withAnimation(.smooth(duration: 0.22)) {
+                                    dragOffset = 0
+                                }
+                            }
+                    )
             }
         }
-        .modifier(GlassCapsuleModifier())
-        .overlay(
-            Capsule(style: .continuous)
-                .stroke(OrbitTheme.glassBarStroke, lineWidth: 0.8)
-        )
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity, alignment: .center)
+        .frame(height: 88)
     }
 
     @ViewBuilder
     private var barContent: some View {
+        Group {
+            if #available(iOS 26.0, *) {
+                GlassEffectContainer(spacing: 8) { tabRow }
+            } else {
+                tabRow
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var tabRow: some View {
         HStack(spacing: 0) {
             ForEach(tabs) { tab in
                 Button {
@@ -61,6 +111,7 @@ struct OrbitGlassTabBar: View {
                         ZStack {
                             if selection == tab.route {
                                 SelectionHalo(namespace: glassNamespace)
+                                    .offset(x: dragOffset)
                             }
                             Image(systemName: tab.systemImage)
                                 .font(.system(size: 19, weight: .semibold))

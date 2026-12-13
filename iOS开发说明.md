@@ -247,7 +247,8 @@ xcrun devicectl device install app \
 - **官方 API**：iOS 26+ 用 `GlassEffectContainer` + `.glassEffect(.regular.tint(_).interactive(true), in: Capsule())`；选中光晕用 `.glassEffectID("orbit.tab.selection", in: namespace)`，在四个 Tab 间平滑形变。iOS 25 及更早用 `.ultraThinMaterial` 降级。
 - **实现**：`TabView(selection:)` 只管页面与 selection；四个分区各自持有 `NavigationStack`。原生 tabBar 通过 `.toolbar(.hidden, for: .tabBar)` **加** `UITabBar.appearance().isHidden = true` 双重隐藏——后者必须，否则 iOS 27 会留下一个空的玻璃胶囊。自绘 `OrbitGlassTabBar` 覆盖在 ZStack 底部，`tabs.padding(.bottom, 84)` 避免内容被遮挡。
 - **图标与选中**：填充版 SF Symbols `sunrise.fill / chart.bar.fill / bolt.fill / person.crop.circle.fill`；选中态为 `OrbitTheme.glassSelection` 蓝色圆形光晕 + 白色图标 + 蓝色标签，未选中走 `glassIcon / glassLabel` 语义色。
-- **左右滑动**：`TabSwipeModifier` 挂在整屏 ZStack 而非单个 Tab 内容，因此悬浮底栏区域也能滑动。仅当前分区根页面响应，详情/form 页不误切；保留左边缘 28pt 给系统返回手势；阈值 60pt 且水平位移占优 1.8 倍。切换只改 selection，玻璃形变由 `glassEffectID` 完成，并加 `.sensoryFeedback(.selection)` 触觉确认。
+- **左右滑动**：`TabSwipeModifier` 挂在整屏 ZStack 而非单个 Tab 内容，因此内容区也能滑动。仅当前分区根页面响应，详情/form 页不误切；保留左边缘 28pt 给系统返回手势；阈值 60pt 且水平位移占优 1.8 倍。切换只改 selection，并加 `.sensoryFeedback(.selection)` 触觉确认。
+- **按住底栏拖拽**：`OrbitGlassTabBar` 自身另有 `DragGesture(minimumDistance: 8)`。按住胶囊左右拖动时，按 Tab 宽度计算连续位置：每拖过半个 Tab 宽度即吸附切换，蓝色光晕用 `.offset(x: dragOffset)` 实时跟手，松手回弹归位；`glassEffectID` 继续负责玻璃形变。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；点击 Tab 仍正常响应。
 - **验证**：Xcode 27.2 / iOS 27.2 模拟器 **BUILD SUCCEEDED**；浅色首页与深色记录页截图确认半透明胶囊贴底、蓝色选中态与文字对比度正常。DEBUG 构建可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab 复核选中位置。
 - **边界**：Reduce Transparency / Increase Contrast 由系统 `glassEffect` 自动处理。自动化环境无 UI 注入权限，手势逐帧动画未录屏，仅验证 selection 切换后的最终呈现；滑动阈值与根页面限制由代码约束保证。
 
