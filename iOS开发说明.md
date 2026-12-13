@@ -244,11 +244,12 @@ xcrun devicectl device install app \
 ### 支付宝风格半透明悬浮底栏（2026-12-13）
 
 - **视觉目标**：参考支付宝深色模式底栏——窄胶囊、半透明、贴底悬浮，选中项亮蓝色光晕，图标/文字清晰。浅色偏白、深色偏抬升面，低透明度让下方内容隐约可见。
-- **官方 API**：iOS 26+ 用 `GlassEffectContainer` + `.glassEffect(.regular.tint(_).interactive(true), in: Capsule())`；选中光晕用 `.glassEffectID("orbit.tab.selection", in: namespace)`，在四个 Tab 间平滑形变。iOS 25 及更早用 `.ultraThinMaterial` 降级。
+- **官方 API**：iOS 26+ 用 `GlassEffectContainer` + `.glassEffect(.regular.tint(_).interactive(true), in: Capsule())`；iOS 25 及更早用 `.ultraThinMaterial` 降级。选中蓝色圆块为独立图层，靠连续 offset 跟手滑动，不再用 `glassEffectID`（图标位置固定，无需跨视图形变）。
 - **实现**：`TabView(selection:)` 只管页面与 selection；四个分区各自持有 `NavigationStack`。原生 tabBar 通过 `.toolbar(.hidden, for: .tabBar)` **加** `UITabBar.appearance().isHidden = true` 双重隐藏——后者必须，否则 iOS 27 会留下一个空的玻璃胶囊。自绘 `OrbitGlassTabBar` 覆盖在 ZStack 底部，`tabs.padding(.bottom, 84)` 避免内容被遮挡。
 - **图标与选中**：填充版 SF Symbols `sunrise.fill / chart.bar.fill / bolt.fill / person.crop.circle.fill`；选中态为 `OrbitTheme.glassSelection` 蓝色圆形光晕 + 白色图标 + 蓝色标签，未选中走 `glassIcon / glassLabel` 语义色。
 - **左右滑动**：`TabSwipeModifier` 挂在整屏 ZStack 而非单个 Tab 内容，因此内容区也能滑动。仅当前分区根页面响应，详情/form 页不误切；保留左边缘 28pt 给系统返回手势；阈值 60pt 且水平位移占优 1.8 倍。切换只改 selection，并加 `.sensoryFeedback(.selection)` 触觉确认。
-- **按住底栏拖拽**：`OrbitGlassTabBar` 自身另有 `DragGesture(minimumDistance: 8)`。按住胶囊左右拖动时，拖拽期间**不修改 selection**，页面与图标不会反复跳变；整个选中项（蓝色光晕 + 图标 + 文字）通过 `.offset(x: dragOffset)` 连续跟手，手停在哪图标就在哪。松手按最近的 Tab 一次性吸附切换并回弹归位；`glassEffectID` 继续负责玻璃形变。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；拖拽中禁用按钮点击，普通点击仍正常响应。
+- **按住底栏拖拽（支付宝式）**：`OrbitGlassTabBar` 自身有 `DragGesture(minimumDistance: 8)`。核心原则是**图标与文字始终固定在各自位置，绝不跟手移动**（修复此前"整个选中项 offset 导致图标跑到手指下、看起来乱跳"的问题）。按住胶囊左右拖动时，只有独立的蓝色圆块 `SelectionHalo` 通过连续位置 `highlightPos` 在图标之间跟手滑动；图标/文字仅按高亮块当前覆盖的序号 `visualIndex = highlightPos.rounded()` 切换颜色，页面不切换。松手时把 `highlightPos` 吸附到最近整数 Tab 并一次性切换 selection。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；拖拽中禁用按钮点击，普通点击直接切换仍正常。
+  - DEBUG 截图钩子：`SIMCTL_CHILD_ORBIT_DEBUG_HALF=1` 可把高亮块预设到前两个 Tab 正中间，用于验证图标固定、高亮块独立居中。
 - **验证**：Xcode 27.2 / iOS 27.2 模拟器 **BUILD SUCCEEDED**；浅色首页与深色记录页截图确认半透明胶囊贴底、蓝色选中态与文字对比度正常。DEBUG 构建可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab 复核选中位置。
 - **边界**：Reduce Transparency / Increase Contrast 由系统 `glassEffect` 自动处理。自动化环境无 UI 注入权限，手势逐帧动画未录屏，仅验证 selection 切换后的最终呈现；滑动阈值与根页面限制由代码约束保证。
 

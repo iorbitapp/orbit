@@ -51,3 +51,5 @@ ios/build/
 
 # WorkBuddy 内部记忆与配置
 .workbuddy/
+*.mp4
+*.mp4
