@@ -30,6 +30,9 @@ ios/
 ├── OrbitApp.xcconfig                    # baseUrl / bundle id / 版本号配置
 └── OrbitApp/
     ├── OrbitApp.swift                   # App 入口 + 导航 + Tab
+    ├── Resources/
+    │   ├── Info.plist                   # 显示名「知止 Orbit」/ ATS / baseURL
+    │   └── Assets.xcassets/AppIcon.appiconset  # 应用图标（1024 原图 + 全尺寸）
     ├── Core/
     │   ├── Models/OrbitModels.swift     # 全部 DTO（对齐 Android OrbitApi.kt）
     │   ├── Network/OrbitAPI.swift       # URLSession 封装，32 个接口方法
@@ -42,7 +45,7 @@ ios/
     │   ├── Photon/                      # 光子 + 充值
     │   └── Settings/                    # 我的 + 账户 + 订阅 + 隐私同意 + 结果
     └── UI/
-        ├── Components/                  # GlassCard / 按钮 / 悬浮半透明底栏（官方 glassEffect + glassEffectID）
+        ├── Components/                  # GlassCard / 按钮 / 悬浮半透明底栏（官方 glassEffect）
         └── Theme/OrbitTheme.swift       # 与 Android 一致的配色
 ```
 
@@ -248,9 +251,14 @@ xcrun devicectl device install app \
 - **实现**：`TabView(selection:)` 只管页面与 selection；四个分区各自持有 `NavigationStack`。原生 tabBar 通过 `.toolbar(.hidden, for: .tabBar)` **加** `UITabBar.appearance().isHidden = true` 双重隐藏——后者必须，否则 iOS 27 会留下一个空的玻璃胶囊。自绘 `OrbitGlassTabBar` 覆盖在 ZStack 底部，`tabs.padding(.bottom, 84)` 避免内容被遮挡。
 - **图标与选中**：填充版 SF Symbols `sunrise.fill / chart.bar.fill / bolt.fill / person.crop.circle.fill`；默认选中态只把图标与文字变成 `glassSelectedLabel` 蓝色，未选中走 `glassIcon / glassLabel` 语义色，**不叠加任何实心圆**（此前常驻实心蓝圆会盖住图标、挡住底栏，已删除）。
 - **左右滑动**：`TabSwipeModifier` 挂在整屏 ZStack 而非单个 Tab 内容，因此内容区也能滑动。仅当前分区根页面响应，详情/form 页不误切；保留左边缘 28pt 给系统返回手势；阈值 60pt 且水平位移占优 1.8 倍。切换只改 selection，并加 `.sensoryFeedback(.selection)` 触觉确认。
-- **按住底栏出现「水滴」放大（支付宝式）**：`OrbitGlassTabBar` 自身有 `DragGesture(minimumDistance: 0)`，手指一按下即触发。核心原则是**图标与文字始终固定在各自位置，绝不跟手移动**；按住时只有半透明蓝色水滴 `WaterDropLens` 出现并跟着手指连续滑动：内含放大的白色图标、顶部高光弧、向上凸起超出胶囊（`.offset(y: -20)`，容器高度预留 100pt）。水滴位置由连续量 `highlightPos` 决定；`visualIndex = highlightPos.rounded()` 决定放大哪个图标、哪个原图标隐藏、以及文字变蓝。松手时水滴用 `.scale + .opacity` 过渡收回，`highlightPos` 吸附到最近整数 Tab 并一次性切换 selection。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；拖拽中禁用按钮点击，普通点击直接切换仍正常。
+- **按住底栏出现「水滴」放大（支付宝式）**：`OrbitGlassTabBar` 自身有 `DragGesture(minimumDistance: 0)`，手指一按下即触发。核心原则是**图标与文字始终固定在各自位置，绝不跟手移动**；按住时只有半透明蓝色水滴 `WaterDropLens` 出现并跟着手指连续滑动。水滴是**原地放大、不做上移**：图标区 42pt 中心在 y = 21，透镜 48pt，故 `.offset(y: -3)` 让两者中心完全重合，底边 y = 45 恰好停在文字上方不遮 label（早期 `.offset(y: -20)` 上凸版本已按用户反馈移除）；容器内 26pt 白色放大图标 + 顶部高光弧，`.scale(0.65) + .opacity` 从原图标大小原地放大，底栏容器高度 84pt 与胶囊一致。水滴位置由连续量 `highlightPos` 决定；`visualIndex = highlightPos.rounded()` 决定放大哪个图标、哪个原图标隐藏、以及文字变蓝。松手时水滴过渡收回，`highlightPos` 吸附到最近整数 Tab 并一次性切换 selection。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；拖拽中禁用按钮点击，普通点击直接切换仍正常。
   - DEBUG 截图钩子：`SIMCTL_CHILD_ORBIT_DEBUG_DROP=<pos>`（如 `1`、`2`、`1.5`）模拟按住态并指定水滴连续位置，用于验证默认/按住两态与跟手中间态。
-- **验证**：Xcode 27.2 / iOS 27.2 模拟器 **BUILD SUCCEEDED**；深色默认态截图确认无遮挡圆圈、四图标清晰、选中项变蓝；`ORBIT_DEBUG_DROP=2` 深色与 `=1` 浅色截图确认水滴放大、凸起、高光与图标固定；`=1.5` 截图确认水滴能连续停在两图标之间跟手。DEBUG 构建另可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab。
+- **验证**：Xcode 27.2 / iOS 27.2 模拟器与真机 **BUILD SUCCEEDED**；默认态截图确认无遮挡圆圈、四图标清晰、选中项变蓝；`ORBIT_DEBUG_DROP=0 / 2` 截图确认水滴在图标原地放大、不上凸、文字完整可见；`=1.5` 截图确认水滴能连续停在两图标之间跟手。DEBUG 构建另可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab。
+
+### App 图标（2026-12-13）
+
+- 采用用户提供的蓝色玻璃水滴 + 双星芒 1024×1024 原图。原 PNG 为 RGBA，actool 不允许 alpha 通道，已合成为不透明 RGB 后用 `sips` 生成 iOS 全套尺寸（20/29/40/60/76/83.5/1024，含 @1x/@2x/@3x），放在 `ios/OrbitApp/Resources/Assets.xcassets/AppIcon.appiconset/`。
+- `Assets.xcassets` 已加入 `project.pbxproj` 的 Resources build phase；Debug/Release 的 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` 保持不变。构建产物内确认 `AppIcon60x60@2x.png`、`AppIcon76x76@2x~ipad.png`、`Assets.car` 及 Info.plist 的 `CFBundleIconName = AppIcon`；模拟器主屏截图确认图标已显示（iOS 18+ 会自动叠加圆角/玻璃样式）。
 - **边界**：Reduce Transparency / Increase Contrast 由系统 `glassEffect` 自动处理。自动化环境无 UI 注入权限，手势逐帧动画未录屏，仅验证 selection 切换后的最终呈现；滑动阈值与根页面限制由代码约束保证。
 
 ## 已实现功能（对齐 Android）

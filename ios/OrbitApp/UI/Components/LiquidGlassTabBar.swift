@@ -26,7 +26,7 @@ extension LiquidGlassTab {
 /// 交互约定（与支付宝参考一致）：
 /// - **默认态**：没有常驻的圆/光晕，四个图标与文字固定在各自位置；选中项只把图标与文字变蓝。
 /// - **按住态**：`glassEffect(.regular.tint(...).interactive(true))` 生成半透明蓝色水滴/透镜，
-///   内含放大的白色图标、顶部高光，并向上凸起超出胶囊；手滑到哪儿水滴跟到哪儿。
+///   中心与被按住图标中心重合，图标原地放大、不变位置上移；手滑到哪儿水滴跟到哪儿。
 /// - 松手时水滴收回，并吸附到最近的 Tab 切换页面；点击图标直接切换。
 struct OrbitGlassTabBar: View {
     @Binding var selection: String
@@ -88,8 +88,9 @@ struct OrbitGlassTabBar: View {
                     )
             }
         }
-        // 预留水滴向上凸起的空间
-        .frame(height: 100)
+        // 与悬浮胶囊高度一致（内容 ~57 + 上下 16 + 贴底 8），不留多余空白，
+        // 避免透明区域挡住上方内容点击
+        .frame(height: 84)
         .onAppear {
             #if DEBUG
             // 自动化截图：ORBIT_DEBUG_DROP=<pos> 模拟按住态并指定水滴位置
@@ -160,14 +161,16 @@ struct OrbitGlassTabBar: View {
                 }
             }
 
-            // 按住时才出现的半透明「水滴」玻璃透镜，跟手连续移动并向上凸起
+            // 按住时才出现的半透明「水滴」玻璃透镜：只在原地放大，不做上移。
+            // 图标区为 42pt 高，中心 y = 21；透镜 48pt，故 offset.y = 21 - 24 = -3，
+            // 两者中心完全重合；透镜底边 y = 45 恰好在文字上方，不遮挡 label。
             if isDragging {
                 WaterDropLens(systemImage: tabs[visualIndex].systemImage)
                     .offset(
-                        x: (highlightPos + 0.5) * tabWidth - 27,
-                        y: -20
+                        x: (highlightPos + 0.5) * tabWidth - 24,
+                        y: -3
                     )
-                    .transition(.scale(scale: 0.55).combined(with: .opacity))
+                    .transition(.scale(scale: 0.65).combined(with: .opacity))
                     .allowsHitTesting(false)
             }
         }
@@ -199,16 +202,16 @@ private struct WaterDropLens: View {
     var body: some View {
         ZStack {
             Image(systemName: systemImage)
-                .font(.system(size: 27, weight: .bold))
+                .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(.white)
             // 顶部高光弧，模拟水滴反光
             Ellipse()
                 .fill(Color.white.opacity(0.55))
-                .frame(width: 30, height: 12)
-                .offset(y: -17)
+                .frame(width: 28, height: 11)
+                .offset(y: -15)
                 .blur(radius: 3)
         }
-        .frame(width: 54, height: 54)
+        .frame(width: 48, height: 48)
         .modifier(LensGlassModifier())
     }
 }
