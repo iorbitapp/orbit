@@ -227,9 +227,19 @@ xcrun devicectl device install app \
 ### 真机专项坑（2026-12-13）
 
 - **签名设置必须写进 pbxproj**：只写 xcconfig 的 `DEVELOPMENT_TEAM` 在 GUI 构建时不生效，产物是 `code object is not signed at all`，装真机报 `No code signature found`。已在 target 的 Debug/Release buildSettings 显式写入 `CODE_SIGN_IDENTITY = "Apple Development"` + `DEVELOPMENT_TEAM = 484DUD7MWQ` + `CODE_SIGN_STYLE = Automatic`。`xcodebuild` 命令行读不到 GUI 新登录的账号（偏好同步延迟），但 profile 落盘后直接用本地 profile 签名即可，无需 `-allowProvisioningUpdates`。
-- **深色模式白底白字**：手机开深色模式时，未显式设色的 `Text` 跟随系统变白，而背景是固定浅色渐变，导致标题/Toggle 文案看不见。已在 `WindowGroup` 加 `.preferredColorScheme(.light)` 全局锁浅色，并给同意页标题、卡片标题、Toggle 文案显式 `.foregroundColor(OrbitTheme.ink)`。
+- **深色模式白底白字（已按规范重做）**：早期用 `.preferredColorScheme(.light)` 全局锁浅色规避白底白字，但这不符合 iOS 外观跟随规范。现已移除全局锁定，改为在 `OrbitTheme` 定义基于 `UITraitCollection` 的动态语义色，页面/组件全部使用语义色；系统切换浅色/深色时自动重绘。详见下方「浅色/深色模式适配规范」。
 - **真机截图**：`xcrun devicectl device capture screenshot --device <UDID> --destination <path>`；安装 `device install app`；启动 `device process launch --terminate-existing <bundleid>`。首次启动需在手机「设置 > 通用 > VPN 与设备管理」信任开发者证书。
 - 以上均已真机验证（iPhone 17 Pro「青苹果」，iOS 27）：App 成功启动、同意页文字清晰、签名 profile 绑定设备 UDID。
+
+### 浅色/深色模式适配规范（2026-12-13）
+
+- **不锁外观**：`OrbitApp.swift` 不再使用 `.preferredColorScheme(.light)`，App 跟随系统设置；`Info.plist` 未指定 `UIUserInterfaceStyle`，即系统自动。
+- **动态语义色**：`ios/OrbitApp/UI/Theme/OrbitTheme.swift` 中的 `ink / subInk / mist / primaryContainer / surfaceVariant / outline / cardFill / cardBorder / 背景渐变 / 玻璃导航层` 均通过 `Color(uiColor: UIColor { traits in ... })` 提供浅色与深色两套值。系统切换外观时 SwiftUI 自动重绘，无需手动监听或重启。
+- **品牌色与文字对比度**：`indigo` 作为按钮/进度条填充保持与 Android 一致；文字与图标改用高对比的 `accent / mintText / amberText / errorText`，避免深色模式小字发暗。品牌填充上的白字统一用 `OrbitTheme.onBrand`，Toast 彩色底上的前景用 `toastText`（深色模式状态色变亮后自动改深字）。
+- **玻璃导航**：底栏在 `.ultraThinMaterial` 上叠加 `glassOverlay / glassStroke / glassHighlight / lens*`，深色模式不再透出刺眼白层，仍保留高光与选中态。
+- **系统控件**：`TextField / Toggle / Alert` 使用系统默认动态颜色，仅在 `Toggle.tint` 与 `SwitchToggleStyle(tint:)` 传入 `OrbitTheme.accent`。
+- **验证**：`xcodebuild ... -sdk iphonesimulator` **BUILD SUCCEEDED**；iPhone 17 与 iPhone 18 Pro 模拟器分别执行 `xcrun simctl ui <udid> appearance light|dark` 并重启 App 截图，确认「今日页」「隐私同意页」在两种模式下背景/卡片/文字/底栏均清晰可读，无白底白字或黑底黑字。
+- **新增页面约定**：不得写死 `Color.white/black` 作为背景或正文色；新增文字优先继承系统 `.primary`，或使用 `OrbitTheme.ink / subInk`，状态文字使用带 `Text` 后缀的语义色。
 
 ## 已实现功能（对齐 Android）
 

@@ -84,7 +84,7 @@ struct PhotonScreen: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(OrbitTheme.ink)
                     Spacer(minLength: 4)
-                    StatusPill(text: vm.account == nil ? "加载中" : "已同步", color: OrbitTheme.mint)
+                    StatusPill(text: vm.account == nil ? "加载中" : "已同步", color: OrbitTheme.mintText)
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -92,21 +92,21 @@ struct PhotonScreen: View {
                         title: "可用光子",
                         value: "\(vm.account?.available ?? 0)",
                         unit: "光子",
-                        color: OrbitTheme.indigo
+                        color: OrbitTheme.accent
                     )
                     Rectangle().fill(OrbitTheme.outline).frame(width: 1, height: 34)
                     statColumn(
                         title: "累计获得",
                         value: "\(vm.account?.totalEarned ?? 0)",
                         unit: "光子",
-                        color: OrbitTheme.mint
+                        color: OrbitTheme.mintText
                     )
                     Rectangle().fill(OrbitTheme.outline).frame(width: 1, height: 34)
                     statColumn(
                         title: "累计扣除",
                         value: "\(vm.account?.totalDeducted ?? 0)",
                         unit: "光子",
-                        color: OrbitTheme.amber
+                        color: OrbitTheme.amberText
                     )
                 }
             }
@@ -158,7 +158,7 @@ struct PhotonScreen: View {
 
     private func ledgerRow(_ item: LedgerItemDto) -> some View {
         let isGain = item.amount >= 0
-        let tint = isGain ? OrbitTheme.mint : OrbitTheme.error
+        let tint = isGain ? OrbitTheme.mintText : OrbitTheme.errorText
 
         return HStack(spacing: 10) {
             Image(systemName: isGain ? "arrow.up.circle.fill" : "arrow.down.circle.fill")

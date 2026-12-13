@@ -20,7 +20,7 @@ struct AccountScreen: View {
                         Text("手机号").font(.headline)
                         if let profile = vm.profile, profile.phoneBound {
                             Label(profile.phoneMask ?? "已绑定", systemImage: "checkmark.shield.fill")
-                                .foregroundColor(OrbitTheme.mint)
+                                .foregroundColor(OrbitTheme.mintText)
                         } else {
                             Text("尚未绑定手机号").foregroundColor(OrbitTheme.subInk)
                             TextField("请输入手机号", text: $phone)
@@ -34,7 +34,7 @@ struct AccountScreen: View {
                                     .keyboardType(.numberPad)
                                     .textFieldStyle(.roundedBorder)
                                 if challenge.testMode, let testCode = challenge.testCode {
-                                    Text("测试验证码：\(testCode)").font(.caption).foregroundColor(OrbitTheme.amber)
+                                    Text("测试验证码：\(testCode)").font(.caption).foregroundColor(OrbitTheme.amberText)
                                 }
                                 PrimaryButton(text: "确认绑定", enabled: !code.isEmpty && !vm.busy) {
                                     Task {
@@ -53,7 +53,7 @@ struct AccountScreen: View {
                             Image(systemName: status == "verified" ? "checkmark.seal.fill" : "seal")
                             Text(status == "verified" ? "已完成实名" : "未完成实名")
                         }
-                        .foregroundColor(status == "verified" ? OrbitTheme.mint : OrbitTheme.subInk)
+                        .foregroundColor(status == "verified" ? OrbitTheme.mintText : OrbitTheme.subInk)
 
                         if status != "verified" {
                             TextField("姓名", text: $realName)
@@ -73,7 +73,7 @@ struct AccountScreen: View {
                     }
 
                     if let error = vm.errorMessage {
-                        Text(error).font(.caption).foregroundColor(OrbitTheme.error)
+                        Text(error).font(.caption).foregroundColor(OrbitTheme.errorText)
                     }
                     Spacer(minLength: 24)
                 }
@@ -103,7 +103,7 @@ struct SubscriptionScreen: View {
                             Text("有效期至：\(expires)").font(.caption).foregroundColor(OrbitTheme.subInk)
                         }
                         if vm.subscription?.testMode == true {
-                            Text("联调测试模式").font(.caption).foregroundColor(OrbitTheme.amber)
+                            Text("联调测试模式").font(.caption).foregroundColor(OrbitTheme.amberText)
                         }
                     }
                     GlassCard {
@@ -146,7 +146,7 @@ struct ResultScreen: View {
                         }
                         .font(.title3).fontWeight(.medium)
                         if let reason = result.protectionReason {
-                            Text("保护原因：\(reason)").font(.caption).foregroundColor(OrbitTheme.amber)
+                            Text("保护原因：\(reason)").font(.caption).foregroundColor(OrbitTheme.amberText)
                         }
                     }
                     PrimaryButton(text: "完成", action: onDone)

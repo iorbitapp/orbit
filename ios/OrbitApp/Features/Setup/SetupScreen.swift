@@ -160,7 +160,7 @@ struct SetupScreen: View {
                     } label: {
                         Text("添加")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(OrbitTheme.indigo)
+                            .foregroundStyle(OrbitTheme.accent)
                     }
                     .buttonStyle(.plain)
                     .disabled(intentInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -179,7 +179,7 @@ struct SetupScreen: View {
                             HStack(spacing: 4) {
                                 Text(rule.label)
                                     .font(.system(size: 13))
-                                    .foregroundStyle(OrbitTheme.indigo)
+                                    .foregroundStyle(OrbitTheme.accent)
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
                                 Button {
@@ -205,7 +205,7 @@ struct SetupScreen: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "info.circle.fill")
                     .font(.system(size: 15))
-                    .foregroundStyle(OrbitTheme.mint)
+                    .foregroundStyle(OrbitTheme.mintText)
                 Text("iOS 版采用计时模式，专注期间以倒计时为准，不读取其他应用。")
                     .font(.system(size: 13))
                     .foregroundStyle(OrbitTheme.subInk)
@@ -225,7 +225,7 @@ struct SetupScreen: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .tint(OrbitTheme.indigo)
+            .tint(OrbitTheme.accent)
         }
 
         PrimaryButton(text: "下一步", enabled: !intents.isEmpty) {
@@ -269,7 +269,7 @@ struct SetupScreen: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: acknowledged ? "checkmark.square.fill" : "square")
                     .font(.system(size: 19))
-                    .foregroundStyle(acknowledged ? OrbitTheme.indigo : OrbitTheme.outline)
+                    .foregroundStyle(acknowledged ? OrbitTheme.accent : OrbitTheme.outline)
                 Text("我已了解封存、扣除、上限、保护与申诉规则")
                     .font(.system(size: 14))
                     .foregroundStyle(OrbitTheme.ink)
@@ -319,7 +319,7 @@ private struct ChoiceChip: View {
         Button(action: action) {
             Text(text)
                 .font(.system(size: 13, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Color.white : OrbitTheme.ink)
+                .foregroundStyle(selected ? OrbitTheme.onBrand : OrbitTheme.ink)
                 .frame(maxWidth: .infinity, minHeight: 38)
                 .padding(.horizontal, 6)
                 .background(

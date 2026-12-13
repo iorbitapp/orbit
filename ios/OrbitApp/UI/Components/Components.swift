@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - GlassCard
 
-/// 白色 80% 透明度的圆角玻璃卡片，对齐 Android `GlassCard`。
+/// 半透明圆角玻璃卡片：浅色为白色 80%，深色为抬升面 86%，对齐 Android `GlassCard`。
 struct GlassCard<Content: View>: View {
     private let padding: CGFloat
     private let content: Content
@@ -18,11 +18,11 @@ struct GlassCard<Content: View>: View {
             .padding(padding)
             .background(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .fill(Color.white.opacity(0.80))
+                    .fill(OrbitTheme.cardFill)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .stroke(Color.white.opacity(0.90), lineWidth: 1)
+                    .stroke(OrbitTheme.cardBorder, lineWidth: 1)
             )
             .shadow(color: OrbitTheme.indigo.opacity(0.08), radius: 14, x: 0, y: 6)
     }
@@ -46,7 +46,7 @@ struct PrimaryButton: View {
         Button(action: action) {
             Text(text)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(enabled ? Color.white : OrbitTheme.indigo.opacity(0.55))
+                .foregroundStyle(enabled ? OrbitTheme.onBrand : OrbitTheme.subInk)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -76,11 +76,11 @@ struct GhostButton: View {
         Button(action: action) {
             Text(text)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(OrbitTheme.indigo)
+                .foregroundStyle(OrbitTheme.accent)
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(OrbitTheme.indigo.opacity(0.20), lineWidth: 1)
+                        .stroke(OrbitTheme.accent.opacity(0.20), lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)
@@ -174,9 +174,9 @@ struct OrbitBackground<Content: View>: View {
             ZStack {
                 LinearGradient(
                     colors: [
-                        Color(hex: 0xF8FAFE),
-                        Color(hex: 0xF1F5FC),
-                        Color(hex: 0xF7F5FE)
+                        OrbitTheme.backgroundTop,
+                        OrbitTheme.backgroundMiddle,
+                        OrbitTheme.backgroundBottom
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -188,7 +188,7 @@ struct OrbitBackground<Content: View>: View {
                         .fill(
                             RadialGradient(
                                 gradient: Gradient(colors: [
-                                    Color(hex: 0x5B6EF5).opacity(0.20),
+                                    OrbitTheme.indigo.opacity(0.20),
                                     Color.clear
                                 ]),
                                 center: .center,
@@ -208,7 +208,7 @@ struct OrbitBackground<Content: View>: View {
                         .fill(
                             RadialGradient(
                                 gradient: Gradient(colors: [
-                                    Color(hex: 0x4FBFA3).opacity(0.18),
+                                    OrbitTheme.mint.opacity(0.18),
                                     Color.clear
                                 ]),
                                 center: .center,

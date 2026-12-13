@@ -37,7 +37,7 @@ struct ConsentScreen: View {
                                 .font(.footnote)
                                 .foregroundColor(OrbitTheme.ink)
                         }
-                        .toggleStyle(SwitchToggleStyle(tint: OrbitTheme.indigo))
+                        .toggleStyle(SwitchToggleStyle(tint: OrbitTheme.accent))
                     }
                     .padding(.horizontal, 4)
 

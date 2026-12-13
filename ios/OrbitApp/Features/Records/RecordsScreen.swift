@@ -89,26 +89,26 @@ struct RecordsScreen: View {
                     let summary = insights.summary
 
                     HStack(spacing: 10) {
-                        StatTile(title: "总会话数", value: "\(summary.totalSessions)", tint: OrbitTheme.indigo)
+                        StatTile(title: "总会话数", value: "\(summary.totalSessions)", tint: OrbitTheme.accent)
                         StatTile(
                             title: "完成率",
                             value: "\(Int(summary.completionRate * 100))%",
-                            tint: OrbitTheme.mint
+                            tint: OrbitTheme.mintText
                         )
                     }
                     HStack(spacing: 10) {
                         StatTile(
                             title: "累计专注时长",
                             value: "\(summary.focusDurationSec / 60) 分钟",
-                            tint: OrbitTheme.indigo
+                            tint: OrbitTheme.accent
                         )
                         StatTile(
                             title: "净扣除光子",
                             value: "\(summary.netDeductedPhotons)",
-                            tint: OrbitTheme.amber
+                            tint: OrbitTheme.amberText
                         )
                     }
-                    StatTile(title: "连续天数", value: "\(insights.streakDays) 天", tint: OrbitTheme.mint)
+                    StatTile(title: "连续天数", value: "\(insights.streakDays) 天", tint: OrbitTheme.mintText)
                 } else {
                     Text("暂无统计数据，完成任务后自动生成。")
                         .font(.system(size: 13))
@@ -156,7 +156,7 @@ struct RecordsScreen: View {
                 Spacer(minLength: 4)
                 Text("\(focusMinutes) 分钟")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.indigo)
+                    .foregroundStyle(OrbitTheme.accent)
             }
 
             GeometryReader { geo in
@@ -177,7 +177,7 @@ struct RecordsScreen: View {
                 Spacer(minLength: 4)
                 Text(record.deductedPhotons > 0 ? "扣除 \(record.deductedPhotons) 光子" : "无扣除")
                     .font(.system(size: 12))
-                    .foregroundStyle(record.deductedPhotons > 0 ? OrbitTheme.amber : OrbitTheme.mint)
+                    .foregroundStyle(record.deductedPhotons > 0 ? OrbitTheme.amberText : OrbitTheme.mintText)
             }
         }
         .padding(.vertical, 4)
@@ -199,7 +199,7 @@ struct RecordsScreen: View {
                 } else {
                     Text(bestHoursText)
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(OrbitTheme.indigo)
+                        .foregroundStyle(OrbitTheme.accent)
                     Text("这些时段的累计专注时长最高，适合安排重要任务。")
                         .font(.system(size: 12))
                         .foregroundStyle(OrbitTheme.subInk)
@@ -225,7 +225,7 @@ struct RecordsScreen: View {
                         Text("\(change >= 0 ? "+" : "")\(String(format: "%.1f", change))%")
                             .font(.system(size: 20, weight: .semibold))
                     }
-                    .foregroundStyle(change >= 0 ? OrbitTheme.mint : OrbitTheme.amber)
+                    .foregroundStyle(change >= 0 ? OrbitTheme.mintText : OrbitTheme.amberText)
 
                     Text("较上一周期的专注时长变化")
                         .font(.system(size: 12))

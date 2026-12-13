@@ -54,7 +54,7 @@ struct LiquidGlassTabBar: View {
                 Capsule()
                     .fill(
                         LinearGradient(
-                            colors: [Color.clear, Color.white.opacity(0.90), Color.clear],
+                            colors: [Color.clear, OrbitTheme.glassHighlight, Color.clear],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -88,14 +88,14 @@ struct LiquidGlassTabBar: View {
         let shape = RoundedRectangle(cornerRadius: 30, style: .continuous)
         return shape
             .fill(.ultraThinMaterial)
-            .overlay(shape.fill(Color.white.opacity(0.55)))
+            .overlay(shape.fill(OrbitTheme.glassOverlay))
             .overlay(
                 shape.stroke(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.95),
-                            OrbitTheme.indigo.opacity(0.42),
-                            Color.white.opacity(0.70)
+                            OrbitTheme.glassStroke,
+                            OrbitTheme.accent.opacity(0.42),
+                            OrbitTheme.glassStroke
                         ],
                         startPoint: .leading,
                         endPoint: .trailing
@@ -116,10 +116,10 @@ struct LiquidGlassTabBar: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.78),
+                                OrbitTheme.lensStart,
                                 isSelected
-                                    ? Color.white.opacity(0.38)
-                                    : Color(hex: 0xE8F0FF).opacity(0.30)
+                                    ? OrbitTheme.lensSelectedEnd
+                                    : OrbitTheme.lensUnselectedEnd
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -127,7 +127,7 @@ struct LiquidGlassTabBar: View {
                     )
                     .overlay(
                         Circle().stroke(
-                            Color.white.opacity(isSelected ? 0.85 : 0.60),
+                            isSelected ? OrbitTheme.lensStrokeSelected : OrbitTheme.lensStrokeNormal,
                             lineWidth: 0.75
                         )
                     )
@@ -142,7 +142,7 @@ struct LiquidGlassTabBar: View {
                     Circle()
                         .fill(
                             RadialGradient(
-                                colors: [Color.white.opacity(0.45), Color.clear],
+                                colors: [OrbitTheme.lensGlow, Color.clear],
                                 center: .center,
                                 startRadius: 0,
                                 endRadius: 15
@@ -157,7 +157,7 @@ struct LiquidGlassTabBar: View {
 
             Text(tab.label)
                 .font(.system(size: 11, weight: isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? OrbitTheme.indigo : OrbitTheme.subInk)
+                .foregroundStyle(isSelected ? OrbitTheme.accent : OrbitTheme.subInk)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
@@ -168,8 +168,8 @@ struct LiquidGlassTabBar: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    OrbitTheme.indigo.opacity(0.22),
-                                    OrbitTheme.mint.opacity(0.12)
+                                    OrbitTheme.accent.opacity(0.22),
+                                    OrbitTheme.mintText.opacity(0.12)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -180,7 +180,7 @@ struct LiquidGlassTabBar: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(Color.white.opacity(isSelected ? 0.60 : 0), lineWidth: 1)
+                .stroke(isSelected ? OrbitTheme.selectionStroke : Color.clear, lineWidth: 1)
         )
         .scaleEffect(isSelected ? 1.04 : 1.0)
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: isSelected)
@@ -230,11 +230,11 @@ private struct TabGlyph: View {
 
     private var palette: GlyphPalette {
         selected
-            ? GlyphPalette(tint: OrbitTheme.indigo,
-                           light: Color(hex: 0x9DACFF),
-                           accent: Color(hex: 0xFFB85C))
+            ? GlyphPalette(tint: OrbitTheme.accent,
+                           light: Color(light: 0x9DACFF, dark: 0xD3DAFF),
+                           accent: OrbitTheme.amber)
             : GlyphPalette(tint: OrbitTheme.subInk,
-                           light: Color(hex: 0xB6BDCC),
+                           light: Color(light: 0xB6BDCC, dark: 0x6F7B94),
                            accent: OrbitTheme.subInk)
     }
 

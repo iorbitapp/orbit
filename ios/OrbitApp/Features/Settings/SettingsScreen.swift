@@ -100,7 +100,7 @@ struct SettingsScreen: View {
                             .fill(OrbitTheme.indigo.opacity(0.14))
                         Image(systemName: "person.fill")
                             .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(OrbitTheme.indigo)
+                            .foregroundStyle(OrbitTheme.accent)
                     }
                     .frame(width: 54, height: 54)
 
@@ -116,11 +116,11 @@ struct SettingsScreen: View {
                 }
 
                 HStack(spacing: 0) {
-                    infoColumn(title: "实名状态", value: realNameText, color: OrbitTheme.indigo)
+                    infoColumn(title: "实名状态", value: realNameText, color: OrbitTheme.accent)
                     Rectangle().fill(OrbitTheme.outline).frame(width: 1, height: 32)
-                    infoColumn(title: "是否未成年", value: minorText, color: OrbitTheme.amber)
+                    infoColumn(title: "是否未成年", value: minorText, color: OrbitTheme.amberText)
                     Rectangle().fill(OrbitTheme.outline).frame(width: 1, height: 32)
-                    infoColumn(title: "当前套餐", value: planText, color: OrbitTheme.mint)
+                    infoColumn(title: "当前套餐", value: planText, color: OrbitTheme.mintText)
                 }
             }
         }
@@ -181,7 +181,7 @@ struct SettingsScreen: View {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.indigo)
+                    .foregroundStyle(OrbitTheme.accent)
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
@@ -210,7 +210,7 @@ struct SettingsScreen: View {
         HStack(spacing: 12) {
             Image(systemName: "info.circle")
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(OrbitTheme.indigo)
+                .foregroundStyle(OrbitTheme.accent)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 3) {
                 Text("关于与隐私")
@@ -256,11 +256,11 @@ struct SettingsScreen: View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(OrbitTheme.error)
+                .foregroundStyle(OrbitTheme.errorText)
                 .frame(width: 26)
             Text(title)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(OrbitTheme.error)
+                .foregroundStyle(OrbitTheme.errorText)
             Spacer(minLength: 4)
         }
         .padding(.vertical, 12)

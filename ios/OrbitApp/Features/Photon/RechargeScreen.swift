@@ -131,7 +131,7 @@ struct RechargeScreen: View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 18))
-                .foregroundStyle(OrbitTheme.mint)
+                .foregroundStyle(OrbitTheme.mintText)
             Text(text)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(OrbitTheme.ink)
@@ -158,7 +158,7 @@ struct RechargeScreen: View {
             HStack(spacing: 8) {
                 Image(systemName: "flask.fill")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.amber)
+                    .foregroundStyle(OrbitTheme.amberText)
                 Text("联调测试模式")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(OrbitTheme.ink)
@@ -214,10 +214,10 @@ struct RechargeScreen: View {
                                 Spacer(minLength: 4)
                                 Text(priceText(product.amountCents))
                                     .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(OrbitTheme.indigo)
+                                    .foregroundStyle(OrbitTheme.accent)
                                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 16))
-                                    .foregroundStyle(selected ? OrbitTheme.indigo : OrbitTheme.outline)
+                                    .foregroundStyle(selected ? OrbitTheme.accent : OrbitTheme.outline)
                             }
                             .padding(.vertical, 10)
                             .padding(.horizontal, 12)
@@ -257,14 +257,14 @@ struct RechargeScreen: View {
                                                  : item.method == "wechat" ? "message.circle.fill"
                                                  : "creditcard")
                                     .font(.system(size: 17))
-                                    .foregroundStyle(OrbitTheme.indigo)
+                                    .foregroundStyle(OrbitTheme.accent)
                                 Text(methodLabel(item.method))
                                     .font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(OrbitTheme.ink)
                                 Spacer(minLength: 4)
                                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                                     .font(.system(size: 16))
-                                    .foregroundStyle(selected ? OrbitTheme.indigo : OrbitTheme.outline)
+                                    .foregroundStyle(selected ? OrbitTheme.accent : OrbitTheme.outline)
                             }
                             .padding(.vertical, 8)
                             .padding(.horizontal, 12)
@@ -291,7 +291,7 @@ struct RechargeScreen: View {
             HStack(spacing: 8) {
                 Image(systemName: agreedToTerms ? "checkmark.square.fill" : "square")
                     .font(.system(size: 17))
-                    .foregroundStyle(agreedToTerms ? OrbitTheme.indigo : OrbitTheme.subInk)
+                    .foregroundStyle(agreedToTerms ? OrbitTheme.accent : OrbitTheme.subInk)
                 Text("我已阅读并同意《服务条款》与《隐私政策》")
                     .font(.system(size: 12))
                     .foregroundStyle(OrbitTheme.subInk)
@@ -333,12 +333,12 @@ struct RechargeScreen: View {
                             VStack(alignment: .trailing, spacing: 4) {
                                 Text(priceText(order.amountCents))
                                     .font(.system(size: 14, weight: .semibold))
-                                    .foregroundStyle(OrbitTheme.indigo)
+                                    .foregroundStyle(OrbitTheme.accent)
                                 Text(statusLabel(order.status))
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundStyle(
                                         order.status == "PAID" || order.status == "SUCCESS"
-                                            ? OrbitTheme.mint : OrbitTheme.amber
+                                            ? OrbitTheme.mintText : OrbitTheme.amberText
                                     )
                             }
                         }

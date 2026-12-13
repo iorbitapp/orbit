@@ -48,7 +48,7 @@ struct FocusScreen: View {
 
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(spacing: 10) {
-                            StatusPill(text: "计时中")
+                            StatusPill(text: "计时中", color: OrbitTheme.mintText)
                             Text(countdown)
                                 .font(.system(size: 62, weight: .light, design: .monospaced))
                                 .foregroundStyle(OrbitTheme.ink)

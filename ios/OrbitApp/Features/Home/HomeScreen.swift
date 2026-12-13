@@ -83,7 +83,7 @@ struct HomeScreen: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         StatusPill(
                             text: vm.online ? "已连接" : "离线",
-                            color: vm.online ? OrbitTheme.mint : OrbitTheme.amber
+                            color: vm.online ? OrbitTheme.mintText : OrbitTheme.amberText
                         )
                         .padding(.trailing, 20)
                     }
@@ -128,21 +128,21 @@ struct HomeScreen: View {
                         title: "可用光子",
                         value: "\(vm.account?.available ?? 0)",
                         unit: "光子",
-                        color: OrbitTheme.indigo
+                        color: OrbitTheme.accent
                     )
                     Rectangle().fill(OrbitTheme.outline).frame(width: 1, height: 34)
                     statColumn(
                         title: "今日专注",
                         value: "\(todayFocusMinutes)",
                         unit: "分钟",
-                        color: OrbitTheme.mint
+                        color: OrbitTheme.mintText
                     )
                     Rectangle().fill(OrbitTheme.outline).frame(width: 1, height: 34)
                     statColumn(
                         title: "今日扣除",
                         value: "\(todayDeductedPhotons)",
                         unit: "光子",
-                        color: OrbitTheme.amber
+                        color: OrbitTheme.amberText
                     )
                 }
             }
@@ -186,7 +186,7 @@ struct HomeScreen: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
             }
-            .foregroundStyle(Color.white)
+            .foregroundStyle(OrbitTheme.onBrand)
             .padding(16)
             .background(
                 LinearGradient(
@@ -208,7 +208,7 @@ struct HomeScreen: View {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(OrbitTheme.indigo)
+                        .foregroundStyle(OrbitTheme.accent)
                     Text("今日建议")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(OrbitTheme.ink)

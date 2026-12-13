@@ -59,8 +59,7 @@ struct OrbitApp: App {
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: vm.notice)
-            // 全局锁定浅色：背景是固定浅色渐变，深色模式下未显式设色的文字会变白导致白底白字
-            .preferredColorScheme(.light)
+            // 跟随系统浅色/深色外观：所有表面与文字均使用 OrbitTheme 的动态语义色
         }
     }
 
@@ -135,7 +134,7 @@ private struct ToastView: View {
     var body: some View {
         Text(text)
             .font(.subheadline)
-            .foregroundColor(.white)
+            .foregroundStyle(OrbitTheme.toastText)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(color.opacity(0.92))
