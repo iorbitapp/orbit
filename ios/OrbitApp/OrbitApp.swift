@@ -90,7 +90,8 @@ struct OrbitApp: App {
                         .onAppear {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { vm.dismissNotice() }
                         }
-                } else if let error = vm.errorMessage {
+                } else if let error = vm.errorMessage, !vm.needsConsent {
+                    // 同意页（尚未授权）不弹网络错误，避免引导阶段误导用户。
                     ToastView(text: error, color: OrbitTheme.error)
                         .onAppear {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { vm.dismissError() }

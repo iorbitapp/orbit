@@ -45,6 +45,10 @@ final class OrbitViewModel: ObservableObject {
         focusMonitor.configure()
         focusMonitor.onInterruption = { [weak self] text in self?.notice = text }
         if store.hasConsented && store.token != nil {
+            // 已有本地数据：先进主界面（离线可用），网络在后台刷新，
+            // 避免弱网时长时间卡在「连接中…」或被误判为网络错误。
+            ready = true
+            online = true
             Task { await refresh() }
         } else {
             ready = true
@@ -66,7 +70,10 @@ final class OrbitViewModel: ObservableObject {
                 store.token = acc.accessToken
                 store.hasConsented = true
             }
-            let rule = try await api.currentRule()
+            // 规则不是进入 App 的强依赖：网络抖动/超时不能因此阻断启动或弹出网络错误。
+            // 失败时用本地默认规则兜底，其余接口会随网络恢复在下一次 refresh 刷新。
+            let rule = (try? await api.currentRule())
+                ?? RuleEnvelope(ruleVersion: "rv-default", config: RuleConfigDto(), disclaimer: nil)
             self.rule = rule
 
             async let acc = try? api.photonAccount()
@@ -91,6 +98,18 @@ final class OrbitViewModel: ObservableObject {
             errorMessage = nil
         } catch {
             ready = true
+            // 本地残留的失效 token（覆盖安装/旧调试数据）导致鉴权失败时，
+            // 静默清理并返回同意页，让用户重新授权，而不是弹出误导性的网络错误。
+            if case APIError.unauthorized = error {
+                api.token = nil
+                store.token = nil
+                store.hasConsented = false
+                needsConsent = true
+                online = true
+                errorMessage = nil
+                return
+            }
+            // 真正的网络不可用：标记离线、用本地数据，不阻断进入。
             online = false
             errorMessage = error.localizedDescription
         }

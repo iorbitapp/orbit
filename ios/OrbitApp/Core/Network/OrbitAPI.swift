@@ -105,6 +105,8 @@ final class OrbitAPI {
 
         var req = URLRequest(url: url)
         req.httpMethod = method
+        // 弱网/验签期避免长时间挂起：10 秒超时，快速失败而不是卡在「连接中」。
+        req.timeoutInterval = 10
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token = token, !token.isEmpty {

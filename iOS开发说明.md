@@ -32,7 +32,7 @@ ios/
 └── OrbitApp/
     ├── OrbitApp.swift                   # App 入口 + 导航 + Tab
     ├── Resources/
-    │   ├── Info.plist                   # 显示名「知止 Orbit」/ ATS / baseURL
+    │   ├── Info.plist                   # 显示名「Orbit」/ ATS / baseURL
     │   └── Assets.xcassets/AppIcon.appiconset  # 应用图标（1024 原图 + 全尺寸）
     ├── Core/
     │   ├── Models/OrbitModels.swift     # 全部 DTO（对齐 Android OrbitApi.kt）
@@ -267,11 +267,11 @@ xcrun devicectl device install app \
 
 - **问题**：此前 iOS 专注只有手动「提前结束」算退出，专注期间打开其它 App 检测不到、也没有任何中断或扣除。
 - **实现**：`ios/OrbitApp/Core/Platform/FocusLifecycleMonitor.swift`（`FocusLifecycleMonitor`，由 `OrbitViewModel` 持有并在 init 时 `configure()`）：
-  - 监听 `UIApplication.didEnterBackgroundNotification` / `willEnterForegroundNotification`；进入后台只记录「暂离候选」起始时间与固定 `eventId` 到 `UserDefaults`，宽限期内回前台撤销（回主屏不算退出），超时才上报。
+  - 监听 `UIApplication.didEnterBackgroundNotification` / `willEnterForegroundNotification`；每次进入后台记录一条「暂离候选」（起始时间、固定 `eventId`、**唯一 `appToken`**）到 `UserDefaults` 队列，宽限期内回前台撤销（回主屏不算退出），超时才上报。队列避免快速多次进出互相覆盖。
   - **锁屏排除**：`protectedDataWillBecomeUnavailableNotification` 与 `UIApplication.shared.isProtectedDataAvailable` 判定为锁屏/息屏时清除离开段，不做中断，保持「息屏/锁屏不影响计时」。
   - **误触过滤**：离开不足 `touch_threshold_sec`(3s) 不上报；后台任务被提前唤醒且仍在后台时保留该段，等稍后或回前台补报。
-  - **上报**：`OrbitAPI.uploadEvents` → `POST /api/v1/sessions/{id}/events:batch`，事件 `category=short_video`、`app_token=external_app`、`source=app_lifecycle`、`confidence=0.9`，时间与 `plannedEndAt + 60s` 对齐服务端 grace 窗口；`eventId` 固定保证后台上报 / 回前台 / 重启补报幂等（服务端 `dedup_key` 再去重一次）。
-  - **后台尽力上报**：进入后台时 `beginBackgroundTask` + 最多 8 次间隔 5 秒的 flush；宽限结束仍不回来才上报，确认中断后发送本地通知「专注已中断」（`beginSession` 时预请求通知权限）。回前台时若已超时但候选仍在（例如后台上报失败），强制补报；专注页 `onAppear` 再兜底一次。
+  - **上报**：`OrbitAPI.uploadEvents` → `POST /api/v1/sessions/{id}/events:batch`，事件 `category=short_video`、`app_token=external_app_<唯一后缀>`、`source=app_lifecycle`、`confidence=0.9`，时间与 `plannedEndAt + 60s` 对齐服务端 grace 窗口；`appToken` 每次唯一是关键——服务端 `dedup_key = session + app_token + category + 60s桶`，若写死 `external_app` 会把同一分钟内的多次切走合并成一次（实测第 2 次被判 duplicate 吞掉）。`eventId` 固定保证同一段离开在后台上报 / 回前台 / 重启补报时幂等。
+  - **后台尽力上报**：进入后台时 `beginBackgroundTask` + 最多 30 次间隔 1 秒的 flush；`homeGrace` 默认 **20 秒**（回主屏宽限，与最初需求一致），宽限期内回前台撤销候选、不算中断；超过宽限仍不回来才视为切到其它 App 并上报，确认中断后发送本地通知「专注已中断」（`beginSession` 时预请求通知权限）。回前台时若已超时但候选仍在（例如后台上报失败），强制补报；专注页 `onAppear` 再兜底一次。
   - **结算联动**：`OrbitViewModel.settleActive` 先 `await focusMonitor.flush(force: true)` 再调用 settle，跳过宽限确保服务端结算时读得到事件；`protectActive` 与会话结束会清除残留段。App 启动时 `configure()` 也会补报被杀进程遗留的段。
   - **灵动岛适配**：新增 `OrbitFocusWidget` Widget 扩展（ActivityKit / Dynamic Island + 锁屏横幅）与共享模型 `FocusActivityAttributes`。`FocusLiveActivity` 在 `beginSession` 启动 Live Activity，按 `focusing / away / interrupted` 更新阶段、倒计时、预扣光子与中断次数，`endSession` 收起；点击灵动岛/横幅通过 `orbit://focus` 回到 App。模拟器可确认 `LiveActivity started`，灵动岛视觉需在真机查看。
   - **违规扣除开关**：开启专注页的「违规扣除」不再只是说明，状态写入 `orbit_punishment_enabled`；关闭时只提示中断、不上传事件。
@@ -282,7 +282,9 @@ xcrun devicectl device install app \
   - DEBUG 钩子 `SIMCTL_CHILD_ORBIT_DEBUG_LEAVE=<秒>` 模拟离开、`SIMCTL_CHILD_ORBIT_DEBUG_SESSION=<sessionId>` 指定服务端会话、`SIMCTL_CHILD_ORBIT_DEBUG_TOKEN=<token>` 指定验收 token、`SIMCTL_CHILD_ORBIT_DEBUG_HOME_GRACE=<秒>` 覆盖回主屏宽限、`SIMCTL_CHILD_ORBIT_DEBUG_ROUTE=setup` 直接打开开启专注页、`SIMCTL_CHILD_ORBIT_DEBUG_LIVE=1` 启动灵动岛（仅 DEBUG 生效）。
   - 模拟 8 秒离开：`flush uploaded accepted=1`，结算返回 `D=10` 且 `deductions` 含 `VIOLATION_DEDUCT`，首页「今日扣除」从 0 变 10。
   - 真实前后台切换（`simctl openurl` 打开 Safari → `simctl launch` 回 Orbit）：`ORBIT_DEBUG_HOME_GRACE=2` 下，1 秒内回到 App → 日志 `foreground within home grace, cancel pending`，结算 `D=0`（回主屏不算退出）；等待 7 秒再回 → 后台 `flush uploaded accepted=1`，结算 `D=10`（切到其它 App 记为中断）。
-- **边界**：无法识别具体 App 名称/使用时长（需 Family Controls 特权）；未设置锁屏密码的设备锁屏可能被记为中断，可用「申请保护」豁免；后台任务约 30 秒，长期离开靠回前台/结算时补报。
+- **锁屏处理**：锁屏 / 息屏**不算中断**。`protectedDataWillBecomeUnavailableNotification` 到达时清除全部离开候选并标记锁屏，解锁（`protectedDataDidBecomeAvailable`）只复位标记、不补报；`upload()` 中检测到 `leaveLocked` 或数据保护不可用时同样丢弃该段。因此「锁屏 → 解锁 → 仍在后台」不会产生中断事件。
+- **回主屏处理**：`homeGrace` 20 秒宽限内回到 App 一律撤销候选、不算中断；仅超过宽限仍在后台才判定为切到其它 App。
+- **边界**：无法识别具体 App 名称/使用时长（需 Family Controls 特权）；锁屏与回主屏按上述规则排除后，检测基于「离开 Orbit 的生命周期 + 20 秒宽限」；后台任务约 30 秒，长期离开靠回前台 / 结算时补报。
 
 ## 已实现功能（对齐 Android）
 
