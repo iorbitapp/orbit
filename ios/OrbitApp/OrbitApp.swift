@@ -34,7 +34,13 @@ struct OrbitApp: App {
     }
 
     /// 每个分区独立导航栈：TabView 作为根容器时，下钻页面不会覆盖底栏。
-    @State private var homePath: [Route] = []
+    /// DEBUG 下可用 ORBIT_DEBUG_ROUTE=setup 直接打开开启专注页，便于验证计费文案。
+    @State private var homePath: [Route] = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["ORBIT_DEBUG_ROUTE"] == "setup" { return [.setup] }
+        #endif
+        return []
+    }()
     @State private var recordsPath: [Route] = []
     @State private var photonPath: [Route] = []
     @State private var profilePath: [Route] = []
