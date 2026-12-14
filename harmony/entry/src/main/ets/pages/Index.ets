@@ -68,7 +68,8 @@ struct Index {
             this.stack.pop();
             this.stack.pushPathByName('focus', new EmptyParam());
           },
-          onBack: () => { this.stack.pop(); }
+          onBack: () => { this.stack.pop(); },
+          onRecharge: () => { this.stack.pushPathByName('recharge', new EmptyParam()); }
         })
       }.hideTitleBar(true)
     } else if (name === 'focus') {

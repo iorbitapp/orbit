@@ -11,7 +11,8 @@ from app.core.errors import ApiError
 from app.db.session import utcnow
 from app.modules.ledger.models import PhotonLedger
 from app.modules.ledger.service import lock_account, post_entry
-from app.modules.rules.service import load_rule
+from app.modules.rules.service import load_rule, required_hold
+from app.modules.subscriptions.service import ensure_monthly_member_grant
 from app.modules.sessions.models import FocusSession
 from app.modules.users.models import User
 
@@ -58,9 +59,10 @@ def create_session(
         return existing
 
     version, config = load_rule(db, rule_version)
-    mode_limit = int(config.get("modes", {}).get(mode, {}).get("hold", 1000))
-    if hold_amount > mode_limit:
-        raise ApiError("VALIDATION", 422, "封存额度超出该模式上限")
+    # 会员月度光子在启动时补发，保证本次预扣能用到当月权益。
+    ensure_monthly_member_grant(db, user)
+    # 服务端按选中时长统一计费（10 光子/分钟），忽略旧客户端按固定档位传来的金额。
+    hold_amount = required_hold(config, duration_sec)
 
     active = db.execute(
         select(FocusSession).where(
@@ -77,7 +79,19 @@ def create_session(
 
     account = lock_account(db, user.user_id)
     if account.available < hold_amount:
-        raise ApiError("LIMIT_REACHED", 403, "可用光子不足，暂时无法以该强度开始")
+        raise ApiError(
+            "INSUFFICIENT_PHOTONS",
+            403,
+            "光子不足，无法预扣本次时长的光子，请先充值",
+            {
+                "required": hold_amount,
+                "available": account.available,
+                "shortfall": hold_amount - account.available,
+                "duration_sec": duration_sec,
+                "photons_per_minute": int(config.get("photons_per_minute", 10)),
+                "action": "RECHARGE",
+            },
+        )
 
     now = utcnow()
     session = FocusSession(

@@ -20,11 +20,14 @@ export struct PhotonScreen {
   }
 
   private ledgerLabel(type: string): string {
-    if (type === 'REWARD_CREDIT') { return '奖励入账'; }
-    if (type === 'TOPUP') { return '充值到账'; }
-    if (type === 'SESSION_HOLD') { return '专注封存'; }
-    if (type === 'SESSION_RETURN') { return '封存返还'; }
-    if (type === 'DEDUCTION') { return '违规扣除'; }
+    if (type === 'REWARD_CREDIT') { return '赠送 / 奖励'; }
+    if (type === 'RECHARGE_CREDIT') { return '充值到账'; }
+    if (type === 'MEMBER_MONTHLY_GRANT') { return '会员月度赠送'; }
+    if (type === 'TASK_HOLD') { return '专注封存'; }
+    if (type === 'TASK_RELEASE') { return '封存返还'; }
+    if (type === 'CORRECTION_CREDIT') { return '申诉返还'; }
+    if (type === 'VIOLATION_DEDUCT') { return '违规扣除'; }
+    if (type === 'TASK_EXIT_DEDUCT') { return '提前结束扣除'; }
     return type;
   }
 
@@ -41,6 +44,14 @@ export struct PhotonScreen {
               StatusPill({ text: this.snapshot.online ? '已同步' : '离线' })
             }
             .width('100%')
+
+            Text(this.snapshot.account?.plan === 'pro'
+              ? '会员 · 每月赠送 ' + (this.snapshot.account?.monthlyPhotons ?? 5000).toString() +
+                ' 光子（' + (this.snapshot.account?.monthlyPeriod ?? '') + '），仍可充值'
+              : '免费用户 · 注册赠送 500 光子，可充值升级会员')
+              .fontSize(12)
+              .fontColor(OrbitTheme.subInk)
+              .margin({ top: 8 })
 
             Row() {
               this.statBlock('可用光子', (this.snapshot.account?.available ?? 0).toString(), OrbitTheme.indigo)

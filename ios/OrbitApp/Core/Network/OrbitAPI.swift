@@ -3,14 +3,14 @@ import Foundation
 enum APIError: Error, LocalizedError {
     case invalidURL
     case unauthorized
-    case server(code: String, message: String, status: Int)
+    case server(code: String, message: String, status: Int, details: [String: AnyCodable] = [:])
     case network(String)
 
     var errorDescription: String? {
         switch self {
         case .invalidURL: return "服务器地址无效"
         case .unauthorized: return "登录已过期，请重新开始"
-        case .server(_, let message, _): return message
+        case .server(_, let message, _, _): return message
         case .network(let msg): return "网络异常：\(msg)"
         }
     }
@@ -19,7 +19,7 @@ enum APIError: Error, LocalizedError {
         switch self {
         case .invalidURL: return "INVALID_URL"
         case .unauthorized: return "AUTH_REQUIRED"
-        case .server(let c, _, _): return c
+        case .server(let c, _, _, _): return c
         case .network: return "NETWORK_ERROR"
         }
     }
@@ -124,18 +124,20 @@ final class OrbitAPI {
             throw APIError.network("无效响应")
         }
 
-        if http.statusCode == 401 || http.statusCode == 403 {
-            throw APIError.unauthorized
-        }
-
         if !(200..<300).contains(http.statusCode) {
             if let env = try? decoder.decode(ErrorEnvelope.self, from: data) {
+                // 403 也可能是「光子不足」等业务错误，只有明确的鉴权码才当作登录过期。
+                if http.statusCode == 401 || env.error.code == "AUTH_REQUIRED" {
+                    throw APIError.unauthorized
+                }
                 throw APIError.server(
                     code: env.error.code,
                     message: env.error.message,
-                    status: http.statusCode
+                    status: http.statusCode,
+                    details: env.error.details
                 )
             }
+            if http.statusCode == 401 { throw APIError.unauthorized }
             throw APIError.server(
                 code: "HTTP_\(http.statusCode)",
                 message: "请求失败（\(http.statusCode)）",

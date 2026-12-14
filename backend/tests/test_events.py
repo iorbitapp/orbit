@@ -35,7 +35,7 @@ def test_violation_is_deducted_and_rest_returned(client, account):
     assert result["deductions"][0]["event_id"] == event["event_id"]
 
     balance = client.get(f"{API}/photon/account", headers=account["headers"]).json()
-    assert balance["available"] == 990
+    assert balance["available"] == 490
     assert balance["held"] == 0
     assert balance["total_deducted"] == 10
 
@@ -76,7 +76,7 @@ def test_protected_settlement_never_deducts(client, account):
     assert result["R"] == 100
 
     balance = client.get(f"{API}/photon/account", headers=account["headers"]).json()
-    assert balance["available"] == 1000
+    assert balance["available"] == 500
     assert balance["total_deducted"] == 0
 
 
@@ -128,7 +128,7 @@ def test_appeal_correction_appends_credit_and_keeps_original_entry(client, accou
     assert resolved.json()["status"] == "corrected"
 
     balance = client.get(f"{API}/photon/account", headers=account["headers"]).json()
-    assert balance["available"] == 1000
+    assert balance["available"] == 500
 
     ledger = client.get(
         f"{API}/photon/ledger?page=1&page_size=100", headers=account["headers"]

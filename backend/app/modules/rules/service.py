@@ -9,10 +9,14 @@ from app.modules.rules.models import RuleConfig
 
 # 工程默认参数：均可在 rule_configs 中版本化覆盖，未冻结前不宣传为已验证效果。
 DEFAULT_RULE_CONFIG: dict[str, Any] = {
-    "initial_photons": 1000,
+    # 免费用户注册赠送 500 光子；会员每月赠送见 member_monthly_photons。
+    "initial_photons": 500,
+    # 计费：10 积分/分钟（100 积分/10 分钟），预扣按选中时长线性计算。
+    "photons_per_minute": 10,
+    "member_monthly_photons": 5000,
     "modes": {
-        "light": {"duration_sec": 1800, "hold": 100},
-        "medium": {"duration_sec": 3600, "hold": 300},
+        "light": {"duration_sec": 1800, "hold": 300},
+        "medium": {"duration_sec": 3600, "hold": 600},
     },
     "touch_threshold_sec": 3,
     "aggregation_window_sec": 60,
@@ -26,6 +30,17 @@ DEFAULT_RULE_CONFIG: dict[str, Any] = {
     "confidence_threshold": 0.5,
     "event_grace_window_sec": 120,
 }
+
+
+def required_hold(config: dict[str, Any], duration_sec: int) -> int:
+    """按规则版本计算本次时长的预扣光子：100 光子 / 10 分钟 = 10 光子 / 分钟。
+
+    不足一分钟按一分钟计；时长由服务端统一换算，客户端传的 hold_amount 仅作展示，
+    不参与最终扣款，避免旧版本客户端按固定档位少扣。
+    """
+    rate = int(config.get("photons_per_minute", 10))
+    minutes = max(1, (int(duration_sec) + 59) // 60)
+    return minutes * rate
 
 
 def ensure_default_rule(db: Session) -> None:

@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     environment: str = "local"
     database_url: str = "postgresql+psycopg://orbit:orbit@localhost:5432/orbit"
     # 游客设备首次创建账户时赠送的光子，仅实验配置
-    initial_photons: int = 1000
+    initial_photons: int = 500
     token_ttl_days: int = 365
     default_rule_version: str = "rv-default"
     # 仅用于内部申诉复核接口；生产通过环境变量注入强随机值

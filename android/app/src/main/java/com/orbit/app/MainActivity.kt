@@ -195,7 +195,8 @@ private fun OrbitApp(vm: OrbitViewModel = viewModel()) {
                                 onSaveRule = vm::saveAppRule,
                                 onRemoveRule = vm::removeAppRule,
                                 onTogglePunishment = vm::setPunishmentEnabled,
-                                initialPunishment = vm.punishmentEnabled()
+                                initialPunishment = vm.punishmentEnabled(),
+                                onRecharge = { navController.navigate(Routes.RECHARGE) }
                             )
                         }
                         composable(Routes.FOCUS) {

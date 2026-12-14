@@ -6,7 +6,7 @@ from tests.conftest import API, create_session
 
 
 def test_new_account_has_initial_photons(account):
-    assert account["available"] == 1000
+    assert account["available"] == 500
 
 
 def test_session_hold_moves_available_to_held(client, account):
@@ -17,14 +17,15 @@ def test_session_hold_moves_available_to_held(client, account):
     assert body["hold_amount"] == 100
 
     account_body = client.get(f"{API}/photon/account", headers=account["headers"]).json()
-    assert account_body["available"] == 900
+    assert account_body["available"] == 400
     assert account_body["held"] == 100
 
     ledger = client.get(f"{API}/photon/ledger", headers=account["headers"]).json()
     hold = next(item for item in ledger["items"] if item["type"] == "TASK_HOLD")
-    assert hold["amount"] == 100
-    assert hold["available_before"] == 1000
-    assert hold["available_after"] == 900
+    assert hold["amount"] == -100  # 展示符号：封存为负
+    assert hold["signed_amount"] == -100
+    assert hold["available_before"] == 500
+    assert hold["available_after"] == 400
     assert hold["held_after"] == 100
 
 
@@ -37,7 +38,7 @@ def test_session_creation_is_idempotent(client, account):
     assert first.json()["session_id"] == second.json()["session_id"]
 
     account_body = client.get(f"{API}/photon/account", headers=account["headers"]).json()
-    assert account_body["available"] == 900
+    assert account_body["available"] == 400
     assert account_body["held"] == 100
 
 
@@ -53,7 +54,7 @@ def test_insufficient_balance_is_rejected(client, account):
 
     response = create_session(client, account, hold=100)
     assert response.status_code == 403
-    assert response.json()["error"]["code"] == "LIMIT_REACHED"
+    assert response.json()["error"]["code"] == "INSUFFICIENT_PHOTONS"
 
     account_body = client.get(f"{API}/photon/account", headers=account["headers"]).json()
     assert account_body["available"] == 50
@@ -81,6 +82,6 @@ def test_settle_without_violation_returns_hold(client, account):
     assert result["R"] == 100
 
     account_body = client.get(f"{API}/photon/account", headers=account["headers"]).json()
-    assert account_body["available"] == 1000
+    assert account_body["available"] == 500
     assert account_body["held"] == 0
     assert account_body["total_deducted"] == 0

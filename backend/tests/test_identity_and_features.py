@@ -91,7 +91,7 @@ def test_phone_login_recovers_same_account_and_new_phone_requires_consent(client
     )
     assert accepted.status_code == 200, accepted.text
     assert accepted.json()["created"] is True
-    assert accepted.json()["available"] == 1000
+    assert accepted.json()["available"] == 500
 
 
 def test_wrong_sms_code_is_rejected_and_consumed_code_cannot_be_reused(client, account):

@@ -16,6 +16,7 @@ LEDGER_TYPES = (
     "CORRECTION_CREDIT",
     "REWARD_CREDIT",
     "RECHARGE_CREDIT",
+    "MEMBER_MONTHLY_GRANT",
 )
 
 
@@ -43,7 +44,8 @@ class PhotonLedger(Base):
     __table_args__ = (
         CheckConstraint(
             "type IN ('TASK_HOLD','TASK_RELEASE','VIOLATION_DEDUCT',"
-            "'TASK_EXIT_DEDUCT','CORRECTION_CREDIT','REWARD_CREDIT','RECHARGE_CREDIT')",
+            "'TASK_EXIT_DEDUCT','CORRECTION_CREDIT','REWARD_CREDIT','RECHARGE_CREDIT',"
+            "'MEMBER_MONTHLY_GRANT')",
             name="ck_ledger_type",
         ),
     )

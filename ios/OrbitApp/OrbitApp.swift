@@ -172,6 +172,8 @@ struct OrbitApp: App {
                 path.wrappedValue = [.focus]
             }, onBack: {
                 path.wrappedValue.removeLast()
+            }, onRecharge: {
+                path.wrappedValue.append(.recharge)
             })
         case .focus:
             if let session = vm.activeSession {

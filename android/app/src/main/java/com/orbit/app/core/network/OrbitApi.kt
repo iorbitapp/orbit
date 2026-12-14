@@ -178,7 +178,9 @@ data class ModeSpecDto(
 
 @Serializable
 data class RuleConfigDto(
-    @SerialName("initial_photons") val initialPhotons: Int = 1000,
+    @SerialName("initial_photons") val initialPhotons: Int = 500,
+    @SerialName("photons_per_minute") val photonsPerMinute: Int = 10,
+    @SerialName("member_monthly_photons") val memberMonthlyPhotons: Int = 5000,
     val modes: Map<String, ModeSpecDto> = emptyMap(),
     @SerialName("touch_threshold_sec") val touchThresholdSec: Int = 3,
     @SerialName("aggregation_window_sec") val aggregationWindowSec: Int = 60,
@@ -389,7 +391,11 @@ data class AccountDto(
     val available: Int,
     val held: Int,
     @SerialName("total_earned") val totalEarned: Int = 0,
-    @SerialName("total_deducted") val totalDeducted: Int = 0
+    @SerialName("total_deducted") val totalDeducted: Int = 0,
+    val plan: String = "free",
+    @SerialName("monthly_photons") val monthlyPhotons: Int = 0,
+    @SerialName("monthly_period") val monthlyPeriod: String? = null,
+    @SerialName("monthly_granted") val monthlyGranted: Boolean = false
 )
 
 @Serializable

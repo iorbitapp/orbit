@@ -50,6 +50,15 @@ fun PhotonScreen(state: OrbitUiState, onRefresh: () -> Unit, onRecharge: () -> U
                         style = MaterialTheme.typography.displaySmall
                     )
                     Spacer(Modifier.height(8.dp))
+                    state.account?.let { acc ->
+                        Text(
+                            if (acc.plan == "pro")
+                                "会员 · 每月赠送 ${acc.monthlyPhotons} 光子（${acc.monthlyPeriod ?: ""}），仍可充值"
+                            else "免费用户 · 注册赠送 500 光子，可充值升级会员",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = OrbitSubInk
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                         Column {
                             Text("封存中", style = MaterialTheme.typography.bodyMedium)
@@ -123,15 +132,13 @@ private fun typeText(type: String): String = when (type) {
     "CORRECTION_CREDIT" -> "申诉返还"
     "REWARD_CREDIT" -> "光子获得"
     "RECHARGE_CREDIT" -> "充值到账"
+    "MEMBER_MONTHLY_GRANT" -> "会员月度赠送"
     else -> type
 }
 
-private fun signedAmount(type: String, amount: Int): String = when (type) {
-    "TASK_HOLD" -> "−$amount"
-    "VIOLATION_DEDUCT", "TASK_EXIT_DEDUCT" -> "−$amount"
-    "TASK_RELEASE", "CORRECTION_CREDIT", "REWARD_CREDIT", "RECHARGE_CREDIT" -> "+$amount"
-    else -> "$amount"
-}
+// 服务端已按流水类型返回带符号金额：充值/奖励/返还为 +，封存/扣除为 -。
+private fun signedAmount(type: String, amount: Int): String =
+    if (amount < 0) "−${-amount}" else "+$amount"
 
 private fun amountColor(type: String): androidx.compose.ui.graphics.Color = when (type) {
     "TASK_RELEASE", "CORRECTION_CREDIT", "REWARD_CREDIT", "RECHARGE_CREDIT" -> OrbitMint

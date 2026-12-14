@@ -60,7 +60,7 @@ def create_session(client: TestClient, account: dict, *, hold: int = 100, key: s
         headers=account["headers"],
         json={
             "mode": "light",
-            "duration_sec": 1800,
+            "duration_sec": 600,
             "hold_amount": hold,
             "target_apps": ["com.demo.shortvideo"],
             "whitelist_apps": ["com.demo.im"],

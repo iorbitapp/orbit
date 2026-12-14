@@ -180,6 +180,8 @@ export interface ModeSpecDto { durationSec: number; hold: number; }
 
 export interface RuleConfigDto {
   initialPhotons: number;
+  photonsPerMinute?: number;
+  memberMonthlyPhotons?: number;
   modes: Record<string, ModeSpecDto>;
   touchThresholdSec: number;
   aggregationWindowSec: number;
@@ -288,6 +290,10 @@ export interface AccountDto {
   held: number;
   totalEarned: number;
   totalDeducted: number;
+  plan?: string;
+  monthlyPhotons?: number;
+  monthlyPeriod?: string;
+  monthlyGranted?: boolean;
 }
 
 export interface LedgerItemDto {

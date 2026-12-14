@@ -57,7 +57,8 @@ fun SetupScreen(
     onSaveRule: (packageName: String, label: String, whitelisted: Boolean) -> Unit,
     onRemoveRule: (String) -> Unit,
     onTogglePunishment: (Boolean) -> Unit,
-    initialPunishment: Boolean = true
+    initialPunishment: Boolean = true,
+    onRecharge: (() -> Unit)? = null
 ) {
     var step by remember { mutableStateOf(0) }
     val recommendedMinutes = state.experiments["focus_onboarding"]?.params
@@ -71,7 +72,11 @@ fun SetupScreen(
     var started by remember { mutableStateOf(false) }
 
     val config = state.rule?.config
-    val hold = config?.modes?.get(mode)?.hold ?: 100
+    // 服务端按分钟计费：100 光子 / 10 分钟 = 10 光子 / 分钟。
+    val photonsPerMinute = config?.photonsPerMinute?.coerceAtLeast(1) ?: 10
+    val hold = durationMin * photonsPerMinute
+    val availablePhotons = state.account?.available ?: 0
+    val insufficient = availablePhotons < hold
     val targets = state.appRules.filter { !it.whitelisted }
     val whitelist = state.appRules.filter { it.whitelisted }
 
@@ -105,6 +110,23 @@ fun SetupScreen(
                         }
                     )
                     DurationSection(durationMin) { durationMin = it }
+                    GlassCard(padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
+                        Text(
+                            "本次预扣 $hold 光子（$photonsPerMinute 光子/分钟，100 光子/10 分钟）；当前可用 $availablePhotons 光子。",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (insufficient) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "光子不足，还差 ${hold - availablePhotons} 光子，请先充值。",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = OrbitAmber
+                            )
+                            if (onRecharge != null) {
+                                TextButton(onClick = onRecharge) { Text("去充值") }
+                            }
+                        }
+                    }
                     AppSection(
                         title = "目标应用（进入会产生事件）",
                         rules = targets,
@@ -232,12 +254,12 @@ private fun ModeSection(mode: String, onModeChange: (String) -> Unit) {
             FilterChip(
                 selected = mode == "light",
                 onClick = { onModeChange("light") },
-                label = { Text("轻度 · 封存 100") }
+                label = { Text("轻度自控") }
             )
             FilterChip(
                 selected = mode == "medium",
                 onClick = { onModeChange("medium") },
-                label = { Text("中度 · 封存 300") }
+                label = { Text("中度自控") }
             )
         }
     }
@@ -306,7 +328,10 @@ private fun RuleConfirmSection(
         Text("本次规则", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         RuleLine("模式与时长", "$modeLabel · $durationMin 分钟")
-        RuleLine("封存光子", "$hold 光子（启动时从可用余额预扣）")
+        RuleLine(
+            "封存光子",
+            "$hold 光子（${maxOf(1, hold / maxOf(1, durationMin))} 光子/分钟，启动时从可用余额预扣）"
+        )
         RuleLine("短视频事件", "按封存额 $ratePercent% 计，单次最多 $onceCap")
         RuleLine("每日上限", "本任务最多扣 $dailyCap，达到后只记录不再扣")
         RuleLine(

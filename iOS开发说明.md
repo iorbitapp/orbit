@@ -21,7 +21,7 @@ Apple 官方明确（App Store 审核 + 沙箱规则）：普通 App 无法读�
 - 需要用户系统级 Screen Time 授权；
 - 只能拿到聚合统计，拿不到逐秒的前台切换事件。
 
-因此本版不接入 Screen Time，改用**计时模式 + App 生命周期检测**：iOS 无法知道「打开了哪个 App」，但用户切到其它 App / 回主屏时本 App 必然进入后台，据此生成一次「离开 App」中断事件并上报 `events:batch`，由服务端按规则版本结算扣除（与 Android 的违规事件链路一致）。**所有账户、光子账本、支付、规则确认、结算、申诉链路完全对齐后端，只有"事件来源"不同**。
+因此本版不接入 Screen Time，改用**计时模式 + App 生命周期检测 + LV 宽限**：iOS 无法知道「打开了哪个 App」，但用户离开本 App 时必然进入后台。进入后台先记为「暂离候选」，20 秒宽限内回到 App（典型为只回主屏、没有其它操作）会撤销，**不算退出**；超过宽限仍在后台才上报 `events:batch` 中断事件，由服务端按规则结算扣除。锁屏/息屏始终不中断。**所有账户、光子账本、支付、规则确认、结算、申诉链路完全对齐后端，只有"事件来源"不同**。宽限时长可用 DEBUG 环境变量 `ORBIT_DEBUG_HOME_GRACE=<秒>` 覆盖，便于自动化验收。
 
 ## 工程结构
 
@@ -203,7 +203,7 @@ xcrun devicectl device install app \
 - **后端地址**：`Info.plist` 已写死 `http://1.15.102.120:8000/`，且为该 IP 加了 ATS 例外，手机连 4G 或任意 Wi-Fi 都能访问（不要求与 Mac 同网段）。
 - **验证连通**：手机浏览器打开 `http://1.15.102.120:8000/api/v1/health`，应返回 `{"status":"ok"}`。若打不开，先查腾讯云安全组 8000 端口。
 - **清空数据重测同意页**：删掉 App 重装即可（`token` 与 `consent` 存在 UserDefaults，卸载会清除）。
-- **7 天过期**：免费账号签名到期后 App 闪退/打不开，重连 Mac 用 Xcode 再 Run 一次即可，数据不丢（服务端账户仍在，重装后用同一 `device_id` 会新建匿名账户，光子从 1000 起）。
+- **7 天过期**：免费账号签名到期后 App 闪退/打不开，重连 Mac 用 Xcode 再 Run 一次即可，数据不丢（服务端账户仍在，重装后用同一 `device_id` 会新建匿名账户，光子从 500 起）。
 - **不要用模拟器产物**：`Debug-iphonesimulator` 的 `.app` 是 arm64-simulator 架构，装到真机会报 `The application does not have a valid signature` 或直接安装失败。
 
 ### 常见报错对照
@@ -267,18 +267,21 @@ xcrun devicectl device install app \
 
 - **问题**：此前 iOS 专注只有手动「提前结束」算退出，专注期间打开其它 App 检测不到、也没有任何中断或扣除。
 - **实现**：`ios/OrbitApp/Core/Platform/FocusLifecycleMonitor.swift`（`FocusLifecycleMonitor`，由 `OrbitViewModel` 持有并在 init 时 `configure()`）：
-  - 监听 `UIApplication.didEnterBackgroundNotification` / `willEnterForegroundNotification`；进入后台即认为用户离开了 Orbit（切到其它 App 或回主屏），记录离开段起始时间与固定 `eventId`，持久化到 `UserDefaults`。
+  - 监听 `UIApplication.didEnterBackgroundNotification` / `willEnterForegroundNotification`；进入后台只记录「暂离候选」起始时间与固定 `eventId` 到 `UserDefaults`，宽限期内回前台撤销（回主屏不算退出），超时才上报。
   - **锁屏排除**：`protectedDataWillBecomeUnavailableNotification` 与 `UIApplication.shared.isProtectedDataAvailable` 判定为锁屏/息屏时清除离开段，不做中断，保持「息屏/锁屏不影响计时」。
   - **误触过滤**：离开不足 `touch_threshold_sec`(3s) 不上报；后台任务被提前唤醒且仍在后台时保留该段，等稍后或回前台补报。
   - **上报**：`OrbitAPI.uploadEvents` → `POST /api/v1/sessions/{id}/events:batch`，事件 `category=short_video`、`app_token=external_app`、`source=app_lifecycle`、`confidence=0.9`，时间与 `plannedEndAt + 60s` 对齐服务端 grace 窗口；`eventId` 固定保证后台上报 / 回前台 / 重启补报幂等（服务端 `dedup_key` 再去重一次）。
-  - **后台尽力上报**：进入后台时 `beginBackgroundTask` + 最多 5 次间隔 5 秒的 flush，用户不回 App 也能记录；回前台 `willEnterForeground` 与专注页 `onAppear` 再兜底一次。发送本地通知「专注已中断」（`beginSession` 时预请求通知权限）。
-  - **结算联动**：`OrbitViewModel.settleActive` 先 `await focusMonitor.flush()` 再调用 settle，确保服务端结算时读得到事件；`protectActive` 与会话结束会清除残留段。App 启动时 `configure()` 也会补报被杀进程遗留的段。
+  - **后台尽力上报**：进入后台时 `beginBackgroundTask` + 最多 8 次间隔 5 秒的 flush；宽限结束仍不回来才上报，确认中断后发送本地通知「专注已中断」（`beginSession` 时预请求通知权限）。回前台时若已超时但候选仍在（例如后台上报失败），强制补报；专注页 `onAppear` 再兜底一次。
+  - **结算联动**：`OrbitViewModel.settleActive` 先 `await focusMonitor.flush(force: true)` 再调用 settle，跳过宽限确保服务端结算时读得到事件；`protectActive` 与会话结束会清除残留段。App 启动时 `configure()` 也会补报被杀进程遗留的段。
+  - **灵动岛适配**：新增 `OrbitFocusWidget` Widget 扩展（ActivityKit / Dynamic Island + 锁屏横幅）与共享模型 `FocusActivityAttributes`。`FocusLiveActivity` 在 `beginSession` 启动 Live Activity，按 `focusing / away / interrupted` 更新阶段、倒计时、预扣光子与中断次数，`endSession` 收起；点击灵动岛/横幅通过 `orbit://focus` 回到 App。模拟器可确认 `LiveActivity started`，灵动岛视觉需在真机查看。
   - **违规扣除开关**：开启专注页的「违规扣除」不再只是说明，状态写入 `orbit_punishment_enabled`；关闭时只提示中断、不上传事件。
-- **UI**：`FocusScreen` 展示「已中断 N 次」状态胶囊与卡片计数、文案改为「切到其它 App 或回主屏会被检测为中断」；`SetupScreen` 同步规则说明，提前结束弹窗列出中断次数。
+- **UI**：`FocusScreen` 展示「已中断 N 次」状态胶囊与卡片计数、文案改为「切到其它 App 记为中断，仅回主屏不算退出，状态显示在灵动岛」；`SetupScreen` 同步规则说明，提前结束弹窗列出中断次数。
+- **按分钟计费与积分不足**：服务端规则新增 `photons_per_minute = 10`（100 光子 / 10 分钟），`POST /sessions` 的 `hold_amount` 由服务端按 `ceil(duration_sec/60)*10` 统一计算，旧客户端传值被忽略；余额不足返回 `INSUFFICIENT_PHOTONS` 并带 `required/available/shortfall/action=RECHARGE`。`SetupScreen` 实时展示本次预扣、计费标准和差额，并提供「去充值」入口；iOS 网络层已修正把 403 一律当登录过期的问题，业务 403 会正确解析 `details`。
+- **免费与会员积分**：新账户默认赠送 500 光子（原 1000）；会员订阅生效后每自然月自动发放 5000 光子（`MEMBER_MONTHLY_GRANT` 流水，按 user+月份幂等），充值光子仍正常累计。光子流水 API 的 `amount` 已按类型返回带符号值：充值/奖励/返还/会员赠送为 `+`，封存/违规扣除/提前退出为 `-`；三端 UI 与 `typeLabel` 已同步。
 - **验证**（Xcode 27.2 / iOS 27.2 模拟器 + 公网后端 1.15.102.120）：
   - DEBUG 钩子 `SIMCTL_CHILD_ORBIT_DEBUG_LEAVE=<秒>` 模拟离开、`SIMCTL_CHILD_ORBIT_DEBUG_SESSION=<sessionId>` 指定服务端会话、`SIMCTL_CHILD_ORBIT_DEBUG_TOKEN=<token>` 指定验收 token（仅 DEBUG 生效）。
   - 模拟 8 秒离开：`flush uploaded accepted=1`，结算返回 `D=10` 且 `deductions` 含 `VIOLATION_DEDUCT`，首页「今日扣除」从 0 变 10。
-  - 真实前后台切换（`simctl openurl` 打开 Safari → `simctl launch` 回 Orbit）：后台 5 秒自动 `accepted=1`，结算同样扣除 10 光子；日志确认 `didEnterBackground → flush → upload`。
+  - 真实前后台切换（`simctl openurl` 打开 Safari → `simctl launch` 回 Orbit）：`ORBIT_DEBUG_HOME_GRACE=2` 下，1 秒内回到 App → 日志 `foreground within home grace, cancel pending`，结算 `D=0`（回主屏不算退出）；等待 7 秒再回 → 后台 `flush uploaded accepted=1`，结算 `D=10`（切到其它 App 记为中断）。
 - **边界**：无法识别具体 App 名称/使用时长（需 Family Controls 特权）；未设置锁屏密码的设备锁屏可能被记为中断，可用「申请保护」豁免；后台任务约 30 秒，长期离开靠回前台/结算时补报。
 
 ## 已实现功能（对齐 Android）

@@ -7,7 +7,7 @@
 	objects = {
 		1781F676DEDF5767F3243DB0 /* Project object */ = {
 			isa = PBXProject;
-			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = { 730950AD798A77AD508AA9E2 = { CreatedOnToolsVersion = 16.0; }; }; };
+			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = { 730950AD798A77AD508AA9E2 = { CreatedOnToolsVersion = 16.0; }; AA0000000000000000000001 = { CreatedOnToolsVersion = 16.0; }; }; };
 			buildConfigurationList = F57280C82D3A38F8BF412A52;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
@@ -17,18 +17,43 @@
 			productRefGroup = D71BD8A0B6A6AA54EDBA6454;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = ( 730950AD798A77AD508AA9E2 /* OrbitApp */, );
+			targets = (
+				730950AD798A77AD508AA9E2 /* OrbitApp */,
+				AA0000000000000000000001 /* OrbitFocusWidget */,
+			);
 		};
 		730950AD798A77AD508AA9E2 /* OrbitApp */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 4E9C716058C1AE41E17E458E;
-			buildPhases = ( 678DFDA984997D39267CB7FC /* Sources */, 56D9DEB7209CC2B39E593F03 /* Frameworks */, 85132AF6B5F14319CB4C91EC /* Resources */, );
+			buildPhases = (
+				678DFDA984997D39267CB7FC /* Sources */,
+				56D9DEB7209CC2B39E593F03 /* Frameworks */,
+				85132AF6B5F14319CB4C91EC /* Resources */,
+				AA000000000000000000000C /* Embed App Extensions */,
+			);
 			buildRules = ( );
-			dependencies = ( );
+			dependencies = (
+				AA000000000000000000000A /* PBXTargetDependency */,
+			);
 			name = OrbitApp;
 			productName = OrbitApp;
 			productReference = 2544E5B1E7659A7BA6F06444 /* OrbitApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AA0000000000000000000001 /* OrbitFocusWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA000000000000000000000E /* Build configuration list for PBXNativeTarget "OrbitFocusWidget" */;
+			buildPhases = (
+				AA0000000000000000000006 /* Sources */,
+				AA0000000000000000000007 /* Frameworks */,
+				AA0000000000000000000008 /* Resources */,
+			);
+			buildRules = ( );
+			dependencies = ( );
+			name = OrbitFocusWidget;
+			productName = OrbitFocusWidget;
+			productReference = AA0000000000000000000002 /* OrbitFocusWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		D4ED4C98C97D6938CA1CCBE4 /* OrbitModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitModels.swift; sourceTree = "<group>"; };
 		BE6420783A70C4795AC96795 /* OrbitAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitAPI.swift; sourceTree = "<group>"; };
@@ -51,6 +76,11 @@
 		CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../OrbitApp.xcconfig"; sourceTree = "<group>"; };
 		9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>"; };
 		7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLifecycleMonitor.swift; sourceTree = "<group>"; };
+		AA0000000000000000000015 /* FocusLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLiveActivity.swift; sourceTree = "<group>"; };
+		AA0000000000000000000011 /* FocusActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusActivityAttributes.swift; sourceTree = "<group>"; };
+		AA0000000000000000000003 /* OrbitFocusWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitFocusWidget.swift; sourceTree = "<group>"; };
+		AA0000000000000000000004 /* OrbitFocusWidget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA0000000000000000000002 /* OrbitFocusWidget.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = OrbitFocusWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		2544E5B1E7659A7BA6F06444 /* OrbitApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OrbitApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		186495F7DA296BF880DF3A22 = {
 			isa = PBXGroup;
@@ -63,6 +93,7 @@
 				5169C4F6486CAFC95D50B467 /* Info.plist */,
 				9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */,
 				CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */,
+				AA0000000000000000000005 /* OrbitFocusWidget */,
 				D71BD8A0B6A6AA54EDBA6454 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -82,6 +113,8 @@
 			isa = PBXGroup;
 			children = (
 				7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */,
+				AA0000000000000000000015 /* FocusLiveActivity.swift */,
+				AA0000000000000000000011 /* FocusActivityAttributes.swift */,
 			);
 			path = Platform;
 			sourceTree = "<group>";
@@ -201,9 +234,21 @@
 			path = Theme;
 			sourceTree = "<group>";
 		};
+		AA0000000000000000000005 /* OrbitFocusWidget */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000003 /* OrbitFocusWidget.swift */,
+				AA0000000000000000000004 /* OrbitFocusWidget-Info.plist */,
+			);
+			path = OrbitFocusWidget;
+			sourceTree = SOURCE_ROOT;
+		};
 		D71BD8A0B6A6AA54EDBA6454 /* Products */ = {
 			isa = PBXGroup;
-			children = ( 2544E5B1E7659A7BA6F06444 /* OrbitApp.app */, );
+			children = (
+				2544E5B1E7659A7BA6F06444 /* OrbitApp.app */,
+				AA0000000000000000000002 /* OrbitFocusWidget.appex */,
+			);
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -229,6 +274,8 @@
 				E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */,
 				29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */,
 				7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */,
+				AA0000000000000000000013 /* FocusLiveActivity.swift in Sources */,
+				AA0000000000000000000014 /* FocusActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +298,11 @@
 		29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */; };
 		9F1A2B3C4D5E6F708192A3C5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */; };
 		7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */; };
+		AA0000000000000000000013 /* FocusLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* FocusLiveActivity.swift */; };
+		AA0000000000000000000014 /* FocusActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* FocusActivityAttributes.swift */; };
+		AA0000000000000000000009 /* OrbitFocusWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* OrbitFocusWidget.swift */; };
+		AA0000000000000000000012 /* FocusActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* FocusActivityAttributes.swift */; };
+		AA000000000000000000000D /* OrbitFocusWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* OrbitFocusWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		56D9DEB7209CC2B39E593F03 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -264,6 +316,50 @@
 				9F1A2B3C4D5E6F708192A3C5 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000009 /* OrbitFocusWidget.swift in Sources */,
+				AA0000000000000000000012 /* FocusActivityAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ( );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA000000000000000000000C /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA000000000000000000000D /* OrbitFocusWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA000000000000000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000001 /* OrbitFocusWidget */;
+			targetProxy = AA000000000000000000000B /* PBXContainerItemProxy */;
+		};
+		AA000000000000000000000B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1781F676DEDF5767F3243DB0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000001;
+			remoteInfo = OrbitFocusWidget;
 		};
 		F57280C82D3A38F8BF412A52 = {
 			isa = XCConfigurationList;
@@ -368,6 +464,57 @@
 				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.iorbitapp.orbit;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AA000000000000000000000E /* Build configuration list for PBXNativeTarget "OrbitFocusWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000000000000000000000F /* Debug */,
+				AA0000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA000000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 484DUD7MWQ;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = OrbitFocusWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 1.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iorbitapp.orbit.focuswidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA0000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 484DUD7MWQ;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = OrbitFocusWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ( "$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 1.0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iorbitapp.orbit.focuswidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

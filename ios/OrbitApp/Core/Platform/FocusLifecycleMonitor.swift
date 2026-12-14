@@ -4,16 +4,13 @@ import UIKit
 import UserNotifications
 
 /// iOS 没有 UsageStats / Family Controls 授权，无法读取「具体打开了哪个 App」。
-/// 但 App 进入后台必然意味着用户离开了 Orbit（切到其它 App 或回主屏），
-/// 因此用 UIApplication 生命周期 + protectedData 状态区分「锁屏」与「切到其它 App」，
-/// 把离开时段作为一次违规候选事件上报 `events:batch`，由服务端按规则版本结算扣除，
-/// 行为与 Android 的 FocusMonitorService 对齐。
-///
-/// 关键约束：
-/// - 锁屏 / 息屏不中断（与专注页说明一致）：protectedData 不可用即视为锁屏。
-/// - 离开不足 `touch_threshold_sec`(3s) 不生成事件，避免误触。
-/// - 事件 ID 与离开段持久化到 UserDefaults，后台上报 / 回前台 / App 被杀后重启都不会重复或丢失。
-/// - 结算前必须 `flush()`，否则服务端结算时读不到事件、不会扣除。
+/// 因此采用「宽限期 + 灵动岛提示」策略：
+/// - 进入后台先记为「暂离候选」，不立刻上报；灵动岛显示「暂离宽限中」。
+/// - 在 `homeGrace` 内回到 App（典型场景：只是回主屏看一眼、没有其它操作）→ 撤销候选，**不算退出**。
+/// - 超过宽限期仍在后台 → 视为切到了其它 App，生成中断事件上报 `events:batch`。
+/// - 锁屏 / 息屏不中断：protectedData 不可用即视为锁屏；离开不足 3 秒也不生成事件。
+/// - 事件 ID 与离开段持久化到 UserDefaults，后台上报 / App 被杀后重启都不重复或丢失。
+/// - 结算前必须 `flush(force: true)`，否则服务端结算时读不到事件、不会扣除。
 @MainActor
 final class FocusLifecycleMonitor: ObservableObject {
     static let shared = FocusLifecycleMonitor()
@@ -32,6 +29,14 @@ final class FocusLifecycleMonitor: ObservableObject {
     private let pendingKey = "orbit_pending_leave"
     private let punishmentKey = "orbit_punishment_enabled"
     private let touchThreshold: TimeInterval = 3
+    /// 回主屏宽限：这段时间内回到 App 视为「仅在后台」，不计中断。
+    private let homeGrace: TimeInterval = {
+        #if DEBUG
+        if let raw = ProcessInfo.processInfo.environment["ORBIT_DEBUG_HOME_GRACE"],
+           let value = Double(raw), value >= 1 { return value }
+        #endif
+        return 20
+    }()
     private let backgroundReportDelayNanos: UInt64 = 5_000_000_000
 
     private var cancellables = Set<AnyCancellable>()
@@ -66,7 +71,7 @@ final class FocusLifecycleMonitor: ObservableObject {
 
         nc.publisher(for: UIApplication.willEnterForegroundNotification)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in Task { @MainActor [weak self] in await self?.flush() } }
+            .sink { [weak self] _ in Task { @MainActor [weak self] in self?.handleEnterForeground() } }
             .store(in: &cancellables)
 
         // 锁屏后系统数据保护变为不可用，据此排除「息屏/锁屏」
@@ -79,7 +84,7 @@ final class FocusLifecycleMonitor: ObservableObject {
             .store(in: &cancellables)
 
         // App 被杀后残留的离开段，启动时补报
-        Task { @MainActor in await self.flush() }
+        Task { @MainActor in await self.flush(force: true) }
 
         #if DEBUG
         // 自动化验收：ORBIT_DEBUG_SESSION=<sessionId> 指定服务端会话；
@@ -103,6 +108,10 @@ final class FocusLifecycleMonitor: ObservableObject {
                     ruleVersion: "rv-default"
                 ))
             }
+            if ProcessInfo.processInfo.environment["ORBIT_DEBUG_LIVE"] != nil,
+               let session = store.sessions.first(where: { $0.sessionId == sid }) {
+                FocusLiveActivity.start(session: session)
+            }
         }
         if let raw = ProcessInfo.processInfo.environment["ORBIT_DEBUG_LEAVE"],
            let seconds = Double(raw), seconds >= touchThreshold,
@@ -112,7 +121,7 @@ final class FocusLifecycleMonitor: ObservableObject {
                 startAt: Date().addingTimeInterval(-seconds),
                 eventId: UUID().uuidString
             ))
-            Task { @MainActor in await self.flush() }
+            Task { @MainActor in await self.flush(force: true) }
         }
         #endif
     }
@@ -122,12 +131,16 @@ final class FocusLifecycleMonitor: ObservableObject {
         interruptionCount = 0
         lastInterruptionText = nil
         leaveLocked = false
+        if let session = store.sessions.first(where: { $0.sessionId == sessionId }) {
+            FocusLiveActivity.start(session: session)
+        }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
-    /// 会话结束（结算/保护）后调用，清除残留离开段。
+    /// 会话结束（结算/保护）后调用，清除残留离开段并收起灵动岛。
     func endSession() {
         clearPending()
+        FocusLiveActivity.end()
     }
 
     // MARK: - 前后台处理
@@ -137,41 +150,69 @@ final class FocusLifecycleMonitor: ObservableObject {
         NSLog("[Orbit] didEnterBackground active=\(store.activeSession?.sessionId ?? "none")")
         #endif
         guard let session = store.activeSession else { return }
+        // 只记录「暂离候选」，宽限期内回到 App 会撤销；不在这里报中断。
         save(PendingLeave(
             sessionId: session.sessionId,
             startAt: Date(),
             eventId: UUID().uuidString
         ))
         leaveLocked = !UIApplication.shared.isProtectedDataAvailable
-        postInterruptionNotification()
+        FocusLiveActivity.update(phase: "away", interruptions: interruptionCount, session: session)
 
-        // 后台尽量即时上报：beginBackgroundTask 让请求在切走后仍能发出；
-        // 即使被系统挂起，回到前台的 flush 也会补齐。
+        // 后台宽限结束后仍不回来，才尝试上报；多次重试直到成功或被系统挂起。
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "orbit.focus.interrupt") { [weak self] in
             Task { @MainActor [weak self] in self?.endBackgroundTask() }
         }
         Task { @MainActor [weak self] in
             guard let self else { return }
-            // 后台任务可能被提前唤醒，多次尝试直到事件上报成功（用户不回 App 也能记录）；
-            // 回到前台时 willEnterForeground 会立即再 flush 一次兜底。
-            for _ in 0..<5 {
+            for _ in 0..<8 {
                 try? await Task.sleep(nanoseconds: self.backgroundReportDelayNanos)
+                if UIApplication.shared.applicationState != .background { break }
                 await self.flush()
                 if self.loadPending() == nil { break }
-                if UIApplication.shared.applicationState != .background { break }
             }
             self.endBackgroundTask()
         }
     }
 
+    /// 回到前台：宽限期内返回视为「只是回到主屏」，撤销候选不算退出；
+    /// 若已超过宽限期且候选仍在（例如后台上报失败），则强制补报。
+    private func handleEnterForeground() {
+        guard let session = store.activeSession else { return }
+        if let pending = loadPending() {
+            let age = Date().timeIntervalSince(pending.startAt)
+            if age >= homeGrace {
+                Task { @MainActor in await self.flush(force: true) }
+            } else {
+                #if DEBUG
+                NSLog("[Orbit] foreground within home grace, cancel pending age=\(age)")
+                #endif
+                clearPending()
+            }
+        }
+        FocusLiveActivity.update(
+            phase: "focusing",
+            interruptions: interruptionCount,
+            session: session
+        )
+    }
+
     /// 上报待处理离开段。锁屏、误触、已关闭违规扣除都会清除该段。
-    func flush() async {
+    /// `force = true` 用于结算前兜底，跳过「回主屏宽限」。
+    func flush(force: Bool = false) async {
         guard !isFlushing else { return }
         isFlushing = true
         defer { isFlushing = false }
         guard let pending = loadPending() else { return }
         guard let session = store.sessions.first(where: { $0.sessionId == pending.sessionId }) else {
             clearPending()
+            return
+        }
+        let age = Date().timeIntervalSince(pending.startAt)
+        if !force && age < homeGrace {
+            #if DEBUG
+            NSLog("[Orbit] flush deferred: home grace age=\(age)")
+            #endif
             return
         }
         #if DEBUG
@@ -233,12 +274,18 @@ final class FocusLifecycleMonitor: ObservableObject {
             let text = "检测到离开 App \(seconds) 秒，已记为中断，结算时按规则扣除"
             lastInterruptionText = text
             onInterruption?(text)
+            postInterruptionNotification()
+            FocusLiveActivity.update(
+                phase: "interrupted",
+                interruptions: interruptionCount,
+                session: session
+            )
         } catch {
             #if DEBUG
             NSLog("[Orbit] flush failed: \(error)")
             #endif
             // 会话已结束无法再收事件；其余错误保留 pending，下次启动/结算再补报
-            if case APIError.server(let code, _, _) = error, code == "CONFLICT" {
+            if case APIError.server(let code, _, _, _) = error, code == "CONFLICT" {
                 clearPending()
             }
         }

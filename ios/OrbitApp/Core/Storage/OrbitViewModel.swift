@@ -225,7 +225,14 @@ final class OrbitViewModel: ObservableObject {
             focusMonitor.beginSession(sessionId: dto.sessionId)
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            if case APIError.server(let code, let message, _, let details) = error,
+               code == "INSUFFICIENT_PHOTONS" {
+                let required = details["required"]?.value as? Int ?? 0
+                let available = details["available"]?.value as? Int ?? 0
+                errorMessage = "光子不足：本次需预扣 \(required) 光子，当前可用 \(available) 光子，请先充值。\(message)"
+            } else {
+                errorMessage = error.localizedDescription
+            }
             return false
         }
     }
@@ -234,7 +241,7 @@ final class OrbitViewModel: ObservableObject {
     /// 否则服务端结算时读不到事件、不会按规则扣除。
     func settleActive(exitRequested: Bool = false) async -> SessionResultDto? {
         guard let active = store.activeSession else { return nil }
-        await focusMonitor.flush()
+        await focusMonitor.flush(force: true)
         busy = true
         defer { busy = false }
         do {

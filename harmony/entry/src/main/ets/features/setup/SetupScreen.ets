@@ -17,6 +17,7 @@ export struct SetupScreen {
   onChanged: () => void = () => {};
   onStart: () => void = () => {};
   onBack: () => void = () => {};
+  onRecharge: () => void = () => {};
 
   private vm: OrbitViewModel = OrbitViewModel.shared();
 
@@ -28,8 +29,13 @@ export struct SetupScreen {
   private config(): RuleConfigDto | undefined { return this.snapshot.rule?.config; }
   private ruleVersion(): string { return this.snapshot.rule?.ruleVersion ?? ''; }
 
+  private photonsPerMinute(): number {
+    return Math.max(1, this.config()?.photonsPerMinute ?? 10);
+  }
+
   private hold(): number {
-    return this.config()?.modes[this.mode]?.hold ?? 100;
+    // 100 光子 / 10 分钟 = 10 光子 / 分钟，按所选时长线性预扣。
+    return this.durationMin * this.photonsPerMinute();
   }
 
   private recommendedMinutes(): number {
@@ -104,7 +110,7 @@ export struct SetupScreen {
       SectionTitle('模式')
       GlassCard() {
         Row() {
-          Text('轻度 · 封存 ' + (this.config()?.modes['light']?.hold ?? 100).toString())
+          Text('轻度自控')
             .fontSize(15)
             .fontColor(this.mode === 'light' ? OrbitTheme.indigo : OrbitTheme.subInk)
             .layoutWeight(1)
@@ -117,7 +123,7 @@ export struct SetupScreen {
           this.durationMin = (this.config()?.modes['light']?.durationSec ?? 1800) / 60;
         })
         Row() {
-          Text('中度 · 封存 ' + (this.config()?.modes['medium']?.hold ?? 300).toString())
+          Text('中度自控')
             .fontSize(15)
             .fontColor(this.mode === 'medium' ? OrbitTheme.indigo : OrbitTheme.subInk)
             .layoutWeight(1)
@@ -147,6 +153,31 @@ export struct SetupScreen {
             }, (m: number) => m.toString())
           }
           .width('100%')
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .margin({ top: 20 })
+
+      Column() {
+        GlassCard() {
+          Text('本次预扣 ' + this.hold().toString() + ' 光子（' + this.photonsPerMinute().toString() +
+            ' 光子/分钟，100 光子/10 分钟）；当前可用 ' +
+            (this.snapshot.account?.available ?? 0).toString() + ' 光子。')
+            .fontSize(13)
+            .fontColor(OrbitTheme.subInk)
+          if ((this.snapshot.account?.available ?? 0) < this.hold()) {
+            Text('光子不足，还差 ' + (this.hold() - (this.snapshot.account?.available ?? 0)).toString() +
+              ' 光子，请先充值。')
+              .fontSize(13)
+              .fontColor(OrbitTheme.error)
+              .margin({ top: 6 })
+            Text('去充值')
+              .fontSize(14)
+              .fontColor(OrbitTheme.indigo)
+              .margin({ top: 8 })
+              .onClick(() => { this.onRecharge(); })
+          }
         }
       }
       .width('100%')
@@ -229,7 +260,8 @@ export struct SetupScreen {
       GlassCard() {
         this.ruleLine('模式与时长',
           (this.mode === 'light' ? '轻度自控' : '中度自控') + ' · ' + this.durationMin.toString() + ' 分钟')
-        this.ruleLine('封存光子', this.hold().toString() + ' 光子（启动时从可用余额预扣）')
+        this.ruleLine('封存光子', this.hold().toString() + ' 光子（' + this.photonsPerMinute().toString() +
+          ' 光子/分钟，启动时从可用余额预扣）')
         this.ruleLine('单次上限', Math.floor(this.hold() * (this.config()?.capOncePct ?? 0.15)).toString() + ' 光子')
         this.ruleLine('每日上限', Math.floor(this.hold() * (this.config()?.capDailyPct ?? 0.5)).toString() + ' 光子')
         this.ruleLine('提前结束扣除',

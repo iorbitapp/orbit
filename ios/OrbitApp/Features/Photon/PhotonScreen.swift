@@ -41,11 +41,14 @@ struct PhotonScreen: View {
 
     private func typeLabel(_ type: String) -> String {
         switch type {
-        case "SESSION_HOLD": return "封存"
-        case "SESSION_RETURN": return "返还"
-        case "DEDUCTION": return "扣除"
-        case "REWARD": return "奖励"
-        case "TOPUP": return "充值"
+        case "TASK_HOLD": return "封存"
+        case "TASK_RELEASE": return "返还"
+        case "VIOLATION_DEDUCT": return "违规扣除"
+        case "TASK_EXIT_DEDUCT": return "提前结束扣除"
+        case "CORRECTION_CREDIT": return "申诉返还"
+        case "REWARD_CREDIT": return "赠送 / 奖励"
+        case "RECHARGE_CREDIT": return "充值"
+        case "MEMBER_MONTHLY_GRANT": return "会员月度赠送"
         default: return type
         }
     }
@@ -85,6 +88,15 @@ struct PhotonScreen: View {
                         .foregroundStyle(OrbitTheme.ink)
                     Spacer(minLength: 4)
                     StatusPill(text: vm.account == nil ? "加载中" : "已同步", color: OrbitTheme.mintText)
+                }
+
+                if let account = vm.account {
+                    Text(account.plan == "pro"
+                         ? "会员 · 每月赠送 \(account.monthlyPhotons) 光子（\(account.monthlyPeriod ?? "")），仍可充值"
+                         : "免费用户 · 注册赠送 \(vm.rule?.config.initialPhotons ?? 500) 光子，可充值升级会员")
+                        .font(.system(size: 12))
+                        .foregroundStyle(OrbitTheme.subInk)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 0) {

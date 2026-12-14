@@ -227,7 +227,10 @@ struct ModeSpecDto: Codable {
 }
 
 struct RuleConfigDto: Codable {
-    var initialPhotons: Int = 1000
+    var initialPhotons: Int = 500
+    /// 10 光子 / 分钟（即 100 光子 / 10 分钟）
+    var photonsPerMinute: Int = 10
+    var memberMonthlyPhotons: Int = 5000
     var modes: [String: ModeSpecDto] = [:]
     var touchThresholdSec: Int = 3
     var aggregationWindowSec: Int = 60
@@ -243,6 +246,8 @@ struct RuleConfigDto: Codable {
 
     enum CodingKeys: String, CodingKey {
         case initialPhotons = "initial_photons", modes
+        case photonsPerMinute = "photons_per_minute"
+        case memberMonthlyPhotons = "member_monthly_photons"
         case touchThresholdSec = "touch_threshold_sec", aggregationWindowSec = "aggregation_window_sec"
         case capOncePct = "cap_once_pct", capDailyPct = "cap_daily_pct"
         case categoryRate = "category_rate", exitDeductPct = "exit_deduct_pct"
@@ -504,9 +509,17 @@ struct AccountDto: Codable {
     let held: Int
     var totalEarned: Int = 0
     var totalDeducted: Int = 0
+    var plan: String = "free"
+    var monthlyPhotons: Int = 0
+    var monthlyPeriod: String?
+    var monthlyGranted: Bool = false
+
     enum CodingKeys: String, CodingKey {
-        case available, held
+        case available, held, plan
         case totalEarned = "total_earned", totalDeducted = "total_deducted"
+        case monthlyPhotons = "monthly_photons"
+        case monthlyPeriod = "monthly_period"
+        case monthlyGranted = "monthly_granted"
     }
 }
 

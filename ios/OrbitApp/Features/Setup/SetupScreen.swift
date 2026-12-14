@@ -6,6 +6,8 @@ struct SetupScreen: View {
 
     let onStart: () -> Void
     let onBack: (() -> Void)?
+    /// 光子不足时跳转充值页（为主屏导航栈注入）
+    let onRecharge: (() -> Void)?
 
     @State private var step = 0
     @State private var mode = "light"
@@ -16,10 +18,12 @@ struct SetupScreen: View {
     @State private var acknowledged = false
     @State private var starting = false
 
-    init(vm: OrbitViewModel, onStart: @escaping () -> Void, onBack: (() -> Void)? = nil) {
+    init(vm: OrbitViewModel, onStart: @escaping () -> Void, onBack: (() -> Void)? = nil,
+         onRecharge: (() -> Void)? = nil) {
         self.vm = vm
         self.onStart = onStart
         self.onBack = onBack
+        self.onRecharge = onRecharge
     }
 
     // MARK: - 派生状态
@@ -29,9 +33,18 @@ struct SetupScreen: View {
         return [15, 30, 45, 60].contains(value) ? value : 30
     }
 
-    private var hold: Int {
-        vm.rule?.config.modes[mode]?.hold ?? (mode == "light" ? 100 : 300)
+    /// 服务端按分钟计费：100 光子 / 10 分钟 = 10 光子 / 分钟；不足 1 分钟按 1 分钟计。
+    private var photonsPerMinute: Int {
+        max(1, vm.rule?.config.photonsPerMinute ?? 10)
     }
+
+    private var hold: Int {
+        durationMin * photonsPerMinute
+    }
+
+    private var availablePhotons: Int { vm.account?.available ?? 0 }
+
+    private var insufficient: Bool { availablePhotons < hold }
 
     private var modeLabel: String {
         mode == "light" ? "轻度自控" : "中度自控"
@@ -107,6 +120,7 @@ struct SetupScreen: View {
         .onAppear {
             punishmentEnabled = vm.focusMonitor.punishmentEnabled
             applyRecommendationIfNeeded()
+            Task { await vm.refreshAccount() }
         }
         .onReceive(vm.$experiments) { _ in applyRecommendationIfNeeded() }
     }
@@ -121,10 +135,10 @@ struct SetupScreen: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(OrbitTheme.ink)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 10) {
-                    ChoiceChip(text: "轻度 · 封存 100", selected: mode == "light") {
+                    ChoiceChip(text: "轻度自控", selected: mode == "light") {
                         mode = "light"
                     }
-                    ChoiceChip(text: "中度 · 封存 300", selected: mode == "medium") {
+                    ChoiceChip(text: "中度自控", selected: mode == "medium") {
                         mode = "medium"
                     }
                 }
@@ -141,6 +155,41 @@ struct SetupScreen: View {
                         ChoiceChip(text: "\(minutes) 分钟", selected: durationMin == minutes) {
                             durationTouched = true
                             durationMin = minutes
+                        }
+                    }
+                }
+            }
+        }
+
+        GlassCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("本次预扣")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.ink)
+                    Spacer()
+                    Text("\(hold) 光子")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(insufficient ? OrbitTheme.errorText : OrbitTheme.accent)
+                }
+                Text("计费 \(photonsPerMinute * 10) 光子 / 10 分钟（\(photonsPerMinute) 光子 / 分钟），\(durationMin) 分钟预扣 \(hold) 光子；当前可用 \(availablePhotons) 光子。")
+                    .font(.system(size: 12))
+                    .foregroundStyle(OrbitTheme.subInk)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if insufficient {
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(OrbitTheme.errorText)
+                        Text("光子不足，还差 \(hold - availablePhotons) 光子，请先充值后再开始。")
+                            .font(.system(size: 12))
+                            .foregroundStyle(OrbitTheme.errorText)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        if let onRecharge {
+                            Button("去充值") { onRecharge() }
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(OrbitTheme.accent)
                         }
                     }
                 }
@@ -211,7 +260,7 @@ struct SetupScreen: View {
                 Image(systemName: "info.circle.fill")
                     .font(.system(size: 15))
                     .foregroundStyle(OrbitTheme.mintText)
-                Text("iOS 版不读取具体应用使用记录，但会检测离开 App：切到其它应用或回主屏即记为中断，按规则在结算时扣除；锁屏/息屏不影响计时。")
+                Text("iOS 版不读取具体应用使用记录，但会检测离开 App：切到其它应用记为中断；仅回到主屏且没有其它操作时不算退出。锁屏/息屏不影响计时，专注状态会显示在灵动岛。")
                     .font(.system(size: 13))
                     .foregroundStyle(OrbitTheme.subInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -250,7 +299,8 @@ struct SetupScreen: View {
 
                 ruleLine("模式", modeLabel)
                 ruleLine("时长", "\(durationMin) 分钟")
-                ruleLine("封存光子", "\(hold) 光子（启动时从可用余额预扣）")
+                ruleLine("计费标准", "\(photonsPerMinute) 光子 / 分钟（100 光子 / 10 分钟）")
+                ruleLine("封存光子", "\(hold) 光子（启动时从可用余额预扣，可用 \(availablePhotons)）")
                 ruleLine("专注意图", sessionTitle)
                 ruleLine(
                     "违规扣除",

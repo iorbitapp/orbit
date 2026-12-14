@@ -8,6 +8,9 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.db.session import ensure_aware, utcnow
+from app.modules.ledger.models import PhotonLedger
+from app.modules.ledger.service import lock_account, post_entry
+from app.modules.rules.service import load_rule
 from app.modules.subscriptions.models import Subscription
 from app.modules.subscriptions.providers import purchase_verifier
 from app.modules.users.identity_service import identity_digest
@@ -21,6 +24,58 @@ def _latest(db: Session, user: User) -> Subscription | None:
         .order_by(Subscription.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
+
+
+def _active_row(db: Session, user: User) -> Subscription | None:
+    row = _latest(db, user)
+    if row is None or row.status != "active":
+        return None
+    if row.expires_at is not None and ensure_aware(row.expires_at) <= utcnow():
+        return None
+    return row
+
+
+def ensure_monthly_member_grant(db: Session, user: User) -> bool:
+    """会员每个自然月发放一次光子；按 user+月份幂等，重复调用只发一次。"""
+    if _active_row(db, user) is None:
+        return False
+    period = utcnow().strftime("%Y-%m")
+    key = f"member-monthly:{user.user_id}:{period}"
+    exists = db.execute(
+        select(PhotonLedger).where(PhotonLedger.idempotency_key == key)
+    ).scalar_one_or_none()
+    if exists is not None:
+        return False
+    version, config = load_rule(db, None)
+    amount = int(config.get("member_monthly_photons", 5000))
+    account = lock_account(db, user.user_id)
+    post_entry(
+        db,
+        account,
+        entry_type="MEMBER_MONTHLY_GRANT",
+        amount=amount,
+        idempotency_key=key,
+        rule_version=version,
+    )
+    db.commit()
+    return True
+
+
+def monthly_grant_view(db: Session, user: User) -> dict[str, Any]:
+    _, config = load_rule(db, None)
+    period = utcnow().strftime("%Y-%m")
+    key = f"member-monthly:{user.user_id}:{period}"
+    granted = (
+        db.execute(
+            select(PhotonLedger).where(PhotonLedger.idempotency_key == key)
+        ).scalar_one_or_none()
+        is not None
+    )
+    return {
+        "monthly_photons": int(config.get("member_monthly_photons", 5000)),
+        "monthly_period": period,
+        "monthly_granted": granted,
+    }
 
 
 def subscription_view(row: Subscription | None) -> dict[str, Any]:
@@ -57,7 +112,10 @@ def subscription_view(row: Subscription | None) -> dict[str, Any]:
 
 
 def current_subscription(db: Session, user: User) -> dict[str, Any]:
-    return subscription_view(_latest(db, user))
+    ensure_monthly_member_grant(db, user)
+    result = subscription_view(_latest(db, user))
+    result.update(monthly_grant_view(db, user))
+    return result
 
 
 def verify_google_play(
@@ -93,4 +151,7 @@ def verify_google_play(
         row.last_verified_at = utcnow()
     db.commit()
     db.refresh(row)
-    return subscription_view(row)
+    ensure_monthly_member_grant(db, user)
+    result = subscription_view(row)
+    result.update(monthly_grant_view(db, user))
+    return result

@@ -102,7 +102,7 @@ struct FocusScreen: View {
                                 Divider()
                                     .background(OrbitTheme.outline)
 
-                                Text("息屏/锁屏不会影响计时；切到其它 App 或回主屏会被检测为中断。")
+                                Text("息屏/锁屏不会影响计时；切到其它 App 会被检测为中断，仅回到主屏不算退出。专注状态会显示在灵动岛。")
                                     .font(.system(size: 13))
                                     .foregroundStyle(OrbitTheme.subInk)
                                     .fixedSize(horizontal: false, vertical: true)

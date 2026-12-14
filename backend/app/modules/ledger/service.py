@@ -58,6 +58,9 @@ def post_entry(
     elif entry_type == "RECHARGE_CREDIT":
         account.available += amount
         account.total_earned += amount
+    elif entry_type == "MEMBER_MONTHLY_GRANT":
+        account.available += amount
+        account.total_earned += amount
     else:
         raise ApiError("VALIDATION", 422, f"未知流水类型 {entry_type}")
 
