@@ -291,8 +291,18 @@ xcrun devicectl device install app \
 - 入口：今日页「呼吸放松」卡片 → `Route.relax` → `Features/Relax/RelaxScreen.swift`（`.navigationBarBackButtonHidden(true)` 避免与自定义返回箭头重复）。
 - 节奏引导：`BreathPatternDto` 由 `/api/v1/relax/config` 下发（吸/屏/呼/屏各阶段秒数），引导圆随阶段 `.scaleEffect` + `.easeInOut` 动画，阶段文字与倒计时同步；`RelaxConfigDto.fallback` 内置兜底，后端未部署/弱网仍可离线用。
 - 白噪声：`Core/Platform/RelaxAudioEngine.swift` 用 `AVAudioSourceNode` 逐采样合成 5 种声音（微风 pink+低通、海浪 brown+低通+强 LFO、细雨 white+高通+随机爆裂、溪流 pink+带通、篝火 brown+低通+爆裂），最多 3 路混音、逐路音量；无音频素材、离线可用。App 退到后台/结束时 `audio.stop()`。
-- 计时与上报：3/5/10/15 分钟可选；完成/结束时按 `idempotency_key` POST `/api/v1/relax/sessions`，并刷新 `/relax/stats` 统计卡片。
+- 计时与上报：1~60 分钟横向 Slider（步长 1 分钟，`relax-v2` 的 `max_timer_sec=3600` / `timer_step_sec=60`），练习中显示总进度条与当前阶段细进度条；完成/结束时按 `idempotency_key` POST `/api/v1/relax/sessions`，并刷新 `/relax/stats` 统计卡片。
+- 阶段反馈：吸气/屏息/呼气/呼后屏息各有独立合成 PCM 提示音（420→660 / 260→240 / 620→330 / 320→300 Hz）与 `UIImpactFeedbackGenerator` 触感；`AVAudioSession` 显式 `.playback + .mixWithOthers`，避免静音键吞掉白噪声。
 - 验证：真机 + 模拟器 BUILD SUCCEEDED，`ORBIT_DEBUG_ROUTE=relax` 可直接打开该页截图。
+
+### 液态玻璃底栏（iOS 27 官方 API 优化，2026-12-18）
+
+- **事实**：iOS 27 SDK **没有新增玻璃 API**，`Glass` / `glassEffect` / `GlassEffectContainer` 自 26.0 起未变；但用 27 SDK 编译时材质自动精修（更多扩散、更暗边缘、更亮镜面高光），且系统「Liquid Glass 外观」滑块自动作用于标准玻璃，`UIDesignRequiresCompatibility` 被忽略。iOS 27 新增的是 chrome 类 API（`toolbarMinimizationBehavior`、`visibilityPriority`、`ToolbarOverflowMenu`、`TabRole.prominent` 等），自绘悬浮底栏用不上。
+- **修复根因**：此前 `GlassEffectContainer` 只包住 tab 行，胶囊玻璃施加在容器之外，官方的融合与形变能力完全没生效。现把容器提到最外层，包住「胶囊玻璃 + 水滴玻璃」两块 `glassEffect`，并用共享 `@Namespace` 的 `glassEffectID` + `glassEffectTransition(.matchedGeometry)` 让水滴出现/收回由系统玻璃形变接管（替换手写 scale 过渡）。
+- **适配 27 材质**：iOS 27 上去掉自绘胶囊描边与自绘顶部高光弧，把边缘/镜面高光交还系统精修材质；容器 spacing 由 12 收紧到 6，让两块玻璃靠近时按官方融合距离轻微流动。26 及更早保留原有外观（超薄材质降级逻辑不变）。
+- **未启用 `glassEffectUnion`**：它会把多个玻璃几何并成单一形状且要求相同 variant；胶囊带 tint、水滴无色，合并后横向椭圆轮廓会消失，与既有交互约定冲突。
+- **交互约定不变**：默认态无常驻圆/光晕；按住按手指绝对位置定位（`pos = (location.x - originX)/tabWidth - 0.5`），水滴原地放大不上移、无色透明横向椭圆（72×50），松手吸附 + 弹簧。
+- **验证**：iOS 27.2 模拟器与真机「青苹果」均 BUILD SUCCEEDED，真机已安装启动；`SIMCTL_CHILD_ORBIT_DEBUG_DROP=1/3` 截图确认水滴定位在 index 1/3、不跳两侧，浅色与深色模式下均无蓝色填充、文字不被遮挡。
 
 ## 已实现功能（对齐 Android）
 
