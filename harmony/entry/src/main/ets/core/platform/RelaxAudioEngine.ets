@@ -1,14 +1,24 @@
 import { audio } from '@kit.AudioKit';
+import { vibrator } from '@kit.SensorServiceKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { NoiseSourceDto } from '../models/OrbitModels';
 
-/**
- * 白噪声实时合成引擎（鸿蒙）：不依赖音频素材，按服务端参数生成
- * 微风 / 海浪 / 细雨 / 溪流 / 篝火，支持多路叠加混音，离线可用。
- *
- * 每路音源用一个 AudioRenderer，在 writeData 回调里实时生成 PCM：
- * 噪声基底（white/pink/brown）→ 一阶滤波 → LFO 起伏 → 随机爆裂。
- */
+/** 呼吸阶段：吸气上扬、屏息低沉、呼气下沉，呼后屏息最轻。 */
+export enum RelaxCue {
+  INHALE = 'inhale',
+  HOLD = 'hold',
+  EXHALE = 'exhale',
+  HOLD_AFTER = 'holdAfter'
+}
+
+interface CueSpec {
+  startHz: number;
+  endHz: number;
+  durationSec: number;
+  intensity: number;
+  hapticMs: number;
+}
+
 class Generator {
   private noise: NoiseSourceDto;
   private b0: number = 0;
@@ -90,6 +100,11 @@ class Voice {
   }
 }
 
+/**
+ * 白噪声实时合成引擎（鸿蒙）：不依赖音频素材，按服务端参数生成
+ * 微风 / 海浪 / 细雨 / 溪流 / 篝火，支持多路叠加混音，离线可用。
+ * 同时提供呼吸阶段的短提示音与触感反馈。
+ */
 export class RelaxAudioEngine {
   private voices: Map<string, Voice> = new Map();
   private sampleRate: number = 48000;
@@ -111,6 +126,85 @@ export class RelaxAudioEngine {
         const noise = noises.find((n: NoiseSourceDto) => n.id === id);
         if (noise !== undefined) { await this.addVoice(id, noise, vol); }
       }
+    }
+  }
+
+  /** 呼吸阶段切换时调用：播放阶段提示音并触发对应震动。 */
+  async playCue(cue: RelaxCue): Promise<void> {
+    const spec = RelaxAudioEngine.cueSpec(cue);
+    const streamInfo: audio.AudioStreamInfo = {
+      samplingRate: audio.AudioSamplingRate.SAMPLE_RATE_48000,
+      channels: audio.AudioChannel.CHANNEL_1,
+      sampleFormat: audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,
+      encodingType: audio.AudioEncodingType.ENCODING_TYPE_RAW
+    };
+    const rendererInfo: audio.AudioRendererInfo = {
+      usage: audio.StreamUsage.STREAM_USAGE_MUSIC,
+      rendererFlags: 0
+    };
+    const renderer = await audio.createAudioRenderer({ streamInfo, rendererInfo });
+    const pcm = RelaxAudioEngine.buildCuePcm(cue, this.sampleRate);
+    let offset = 0;
+    renderer.on('writeData', (buffer: ArrayBuffer) => {
+      const view = new Int16Array(buffer);
+      for (let i = 0; i < view.length; i++) {
+        view[i] = offset < pcm.length ? pcm[offset++] : 0;
+      }
+    });
+    await renderer.start();
+    setTimeout(async () => {
+      try {
+        await renderer.stop();
+        await renderer.release();
+      } catch (_) {
+        // 页面退出时 renderer 可能已释放，忽略即可
+      }
+    }, Math.round(spec.durationSec * 1000 + 160));
+    RelaxAudioEngine.vibrate(spec.hapticMs);
+  }
+
+  private static cueSpec(cue: RelaxCue): CueSpec {
+    if (cue === RelaxCue.INHALE) {
+      return { startHz: 420, endHz: 660, durationSec: 0.36, intensity: 0.42, hapticMs: 28 };
+    }
+    if (cue === RelaxCue.HOLD) {
+      return { startHz: 260, endHz: 240, durationSec: 0.42, intensity: 0.34, hapticMs: 70 };
+    }
+    if (cue === RelaxCue.EXHALE) {
+      return { startHz: 620, endHz: 330, durationSec: 0.44, intensity: 0.40, hapticMs: 80 };
+    }
+    return { startHz: 320, endHz: 300, durationSec: 0.20, intensity: 0.26, hapticMs: 18 };
+  }
+
+  private static buildCuePcm(cue: RelaxCue, sampleRate: number): Int16Array {
+    const spec = RelaxAudioEngine.cueSpec(cue);
+    const frames = Math.floor(sampleRate * spec.durationSec);
+    const pcm = new Int16Array(frames);
+    for (let i = 0; i < frames; i++) {
+      const t = i / sampleRate;
+      const progress = Math.min(1, t / spec.durationSec);
+      const freq = spec.startHz + (spec.endHz - spec.startHz) * progress;
+      const attack = Math.min(1, t / 0.018);
+      const decay = Math.pow(Math.max(0, 1 - progress), 1.7);
+      const wave = Math.sin(2 * Math.PI * freq * t) + 0.22 * Math.sin(4 * Math.PI * freq * t);
+      pcm[i] = Math.round(wave * attack * decay * spec.intensity * 0.5 * 32767);
+    }
+    return pcm;
+  }
+
+  private static vibrate(durationMs: number): void {
+    try {
+      vibrator.startVibration(
+        { type: 'time', duration: durationMs },
+        { id: 0, usage: 'media' },
+        (error: BusinessError) => {
+          if (error) {
+            // 部分设备/模拟器没有马达，忽略即可
+          }
+        }
+      );
+    } catch (_) {
+      // 权限被拒绝或设备不支持震动时静默降级
     }
   }
 

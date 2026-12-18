@@ -482,7 +482,8 @@ export interface NoiseSourceDto {
 }
 export interface RelaxConfigDto {
   version: string; patterns: BreathPatternDto[]; noises: NoiseSourceDto[];
-  maxMix: number; timerOptionsSec: number[]; disclaimer?: string;
+  maxMix: number; timerOptionsSec: number[];
+  maxTimerSec: number; timerStepSec: number; disclaimer?: string;
 }
 export interface RelaxSessionRequest {
   patternId: string; noiseId?: string; plannedSec: number; actualSec: number;
@@ -500,7 +501,7 @@ export interface RelaxStatsDto {
 export class RelaxFallback {
   static config(): RelaxConfigDto {
     return {
-      version: 'relax-v1',
+      version: 'relax-v2',
       patterns: [
         { id: '478', name: '4-7-8 呼吸', description: '吸 4 · 屏 7 · 呼 8', inhaleSec: 4, holdSec: 7, exhaleSec: 8, holdAfterSec: 0, suggestedCycles: 4 },
         { id: 'even', name: '均匀呼吸', description: '吸 4 · 呼 4', inhaleSec: 4, holdSec: 0, exhaleSec: 4, holdAfterSec: 0, suggestedCycles: 8 },
@@ -515,7 +516,8 @@ export class RelaxFallback {
         { id: 'stream', name: '溪流', kind: 'pink', filter: { type: 'bandpass', cutoffHz: 1300, q: 0.9 }, lfo: { freqHz: 1.1, depth: 0.35 }, crackle: 0, defaultVolume: 0.5 },
         { id: 'campfire', name: '篝火', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 420, q: 0.7 }, lfo: { freqHz: 0.15, depth: 0.3 }, crackle: 6, defaultVolume: 0.45 }
       ],
-      maxMix: 3, timerOptionsSec: [180, 300, 600, 900],
+      maxMix: 3, timerOptionsSec: [180, 300, 600, 900, 1800, 3600],
+      maxTimerSec: 3600, timerStepSec: 60,
       disclaimer: '呼吸练习为放松辅助，不能替代医疗建议；如感不适请立即停止。'
     };
   }

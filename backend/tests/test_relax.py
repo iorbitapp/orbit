@@ -11,7 +11,10 @@ def test_relax_config_public(client: TestClient):
     r = client.get(f"{API}/relax/config")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["version"] == "relax-v1"
+    assert body["version"] == "relax-v2"
+    assert body["max_timer_sec"] == 3600
+    assert body["timer_step_sec"] == 60
+    assert 3600 in body["timer_options_sec"]
     assert any(p["id"] == "478" for p in body["patterns"])
     assert body["patterns"][0]["inhale_sec"] == 4
     noises = {n["id"] for n in body["noises"]}

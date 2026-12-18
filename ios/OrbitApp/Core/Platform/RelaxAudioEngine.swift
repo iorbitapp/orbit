@@ -1,12 +1,61 @@
 import AVFoundation
 import Foundation
+import UIKit
+
+/// 呼吸阶段的提示音与震动类型。每种阶段使用不同的音高走向与触感强度，
+/// 让用户在闭眼练习时也能仅凭声音/震动感知当前处于吸气、屏息还是呼气。
+enum RelaxCue: String {
+    case inhale
+    case hold
+    case exhale
+    case holdAfter
+
+    /// 提示音起始频率（Hz）
+    var startHz: Double {
+        switch self {
+        case .inhale: return 420
+        case .hold: return 260
+        case .exhale: return 620
+        case .holdAfter: return 320
+        }
+    }
+
+    /// 提示音结束频率（Hz）；吸气上扬、呼气下沉、屏息保持低频
+    var endHz: Double {
+        switch self {
+        case .inhale: return 660
+        case .hold: return 240
+        case .exhale: return 330
+        case .holdAfter: return 300
+        }
+    }
+
+    var durationSec: Double {
+        switch self {
+        case .inhale: return 0.36
+        case .hold: return 0.42
+        case .exhale: return 0.44
+        case .holdAfter: return 0.20
+        }
+    }
+
+    var intensity: Double {
+        switch self {
+        case .inhale: return 0.42
+        case .hold: return 0.34
+        case .exhale: return 0.40
+        case .holdAfter: return 0.26
+        }
+    }
+}
 
 /// 白噪声实时合成引擎：不依赖任何音频素材，按服务端下发的合成参数生成
 /// 微风 / 海浪 / 细雨 / 溪流 / 篝火，支持最多 3 路叠加混音与独立音量。
 ///
 /// 实现：AVAudioSourceNode 逐采样生成噪声基底（white/pink/brown），
 /// 一阶低通/高通/带通滤波塑造音色，LFO 做缓慢起伏（海浪潮汐感），
-/// 可选 crackle 每秒随机爆裂（雨滴 / 柴火噼啪）。整条链路离线可用。
+/// 可选 crackle 每秒随机爆裂（雨滴 / 柴火噼啪）。同时负责呼吸阶段的
+/// 提示音（AVAudioPlayerNode 合成短 PCM）与触感反馈（UIFeedbackGenerator）。
 @MainActor
 final class RelaxAudioEngine {
     static let shared = RelaxAudioEngine()
@@ -14,6 +63,10 @@ final class RelaxAudioEngine {
     private let engine = AVAudioEngine()
     private var sources: [String: SourceVoice] = [:]
     private var isRunning = false
+
+    private var cuePlayer: AVAudioPlayerNode?
+    private var cueFormat: AVAudioFormat?
+    private var cueBuffers: [RelaxCue: AVAudioPCMBuffer] = [:]
 
     private final class SourceVoice {
         let sourceNode: AVAudioSourceNode
@@ -26,6 +79,7 @@ final class RelaxAudioEngine {
             self.state = state
             self.volume = volume
             self.targetVolume = volume
+            self.state.targetVolume = volume
         }
     }
 
@@ -39,6 +93,8 @@ final class RelaxAudioEngine {
         var lfoDepth: Float
         var cracklePerSec: Float
         var sampleRate: Float
+        var volume: Float = 0
+        var targetVolume: Float = 0
 
         // 噪声滤波状态
         var b0: Float = 0; var b1: Float = 0; var b2: Float = 0
@@ -67,11 +123,37 @@ final class RelaxAudioEngine {
 
     func ensureStarted() {
         guard !isRunning else { return }
-        let main = engine.mainMixerNode
+
+        // 关键：显式声明播放类别，否则默认 soloAmbient 会被静音键/系统低音量吞掉，
+        // 表现就是「白噪声开关打开了但没有声音」。
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(
+            .playback,
+            mode: .default,
+            options: [.mixWithOthers, .allowBluetooth]
+        )
+        try? session.setActive(true, options: [])
+
+        let outputFormat = engine.outputNode.outputFormat(forBus: 0)
+        let sampleRate = outputFormat.sampleRate > 0 ? outputFormat.sampleRate : 44100
+        let channels = max(1, outputFormat.channelCount)
+
+        if cuePlayer == nil {
+            let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels)
+                ?? AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)
+            let player = AVAudioPlayerNode()
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: format)
+            cuePlayer = player
+            cueFormat = format
+        }
+
         // 先把输出接好再启动，source node 在 setMix 时按需插入
-        engine.connect(main, to: engine.outputNode, format: nil)
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
         do {
+            try engine.prepare()
             try engine.start()
+            cuePlayer?.play()
             isRunning = true
         } catch {
             #if DEBUG
@@ -93,14 +175,29 @@ final class RelaxAudioEngine {
         for (id, volume) in mix {
             if let voice = sources[id] {
                 voice.targetVolume = volume
+                voice.state.targetVolume = volume
             } else if let noise = config.noises.first(where: { $0.id == id }) {
                 addVoice(id: id, noise: noise, volume: volume)
             }
         }
     }
 
+    /// 呼吸阶段切换时调用：播放该阶段专属提示音并触发对应强度震动。
+    func playCue(_ cue: RelaxCue) {
+        ensureStarted()
+        guard isRunning, let player = cuePlayer, let format = cueFormat else { triggerHaptic(cue); return }
+        if cueBuffers[cue] == nil {
+            cueBuffers[cue] = makeCueBuffer(cue, format: format)
+        }
+        if let buffer = cueBuffers[cue] {
+            player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+        }
+        triggerHaptic(cue)
+    }
+
     func stop() {
         for id in Array(sources.keys) { removeVoice(id: id) }
+        cuePlayer?.stop()
         if isRunning {
             engine.stop()
             isRunning = false
@@ -125,17 +222,63 @@ final class RelaxAudioEngine {
                     guard let data = buffer.mData else { continue }
                     let samples = data.assumingMemoryBound(to: Float.self)
                     for i in 0..<Int(frameCount) {
-                        samples[i] = Self.nextSample(state)
+                        // 平滑逼近目标音量，避免推滑块时爆音；此前未乘音量导致推子无效。
+                        if abs(state.volume - state.targetVolume) > 0.001 {
+                            state.volume += (state.targetVolume - state.volume) * 0.002
+                        } else {
+                            state.volume = state.targetVolume
+                        }
+                        samples[i] = Self.nextSample(state) * state.volume
                     }
                 }
                 return noErr
             },
             state: state,
-            volume: volume
+            volume: 0
         )
+        voice.state.targetVolume = volume
         engine.attach(voice.sourceNode)
         engine.connect(voice.sourceNode, to: engine.mainMixerNode, format: format)
         sources[id] = voice
+    }
+
+    // MARK: - 阶段提示音 / 震动
+
+    private func makeCueBuffer(_ cue: RelaxCue, format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let sampleRate = format.sampleRate > 0 ? format.sampleRate : 44100
+        let frames = Int(sampleRate * cue.durationSec)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)) else {
+            return nil
+        }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        guard let channels = buffer.floatChannelData else { return buffer }
+
+        for c in 0..<Int(format.channelCount) {
+            let data = channels[c]
+            for i in 0..<frames {
+                let t = Double(i) / sampleRate
+                let progress = min(1, t / cue.durationSec)
+                let freq = cue.startHz + (cue.endHz - cue.startHz) * progress
+                let attack = min(1, t / 0.018)
+                let decay = pow(max(0, 1 - progress), 1.7)
+                let wave = sin(2 * Double.pi * freq * t) + 0.22 * sin(4 * Double.pi * freq * t)
+                data[i] = Float(wave * attack * decay * cue.intensity * 0.5)
+            }
+        }
+        return buffer
+    }
+
+    private func triggerHaptic(_ cue: RelaxCue) {
+        let style: UIImpactFeedbackGenerator.FeedbackStyle
+        switch cue {
+        case .inhale: style = .soft
+        case .hold: style = .medium
+        case .exhale: style = .light
+        case .holdAfter: style = .soft
+        }
+        let generator = UIImpactFeedbackGenerator(style: style)
+        generator.prepare()
+        generator.impactOccurred()
     }
 
     // MARK: - DSP

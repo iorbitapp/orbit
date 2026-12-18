@@ -6,7 +6,7 @@ import {
 } from '../../core/models/OrbitModels';
 import { OrbitTheme } from '../../ui/theme/OrbitTheme';
 import { GlassCard, ScreenHeader } from '../../ui/components/Components';
-import { RelaxAudioEngine } from '../../core/platform/RelaxAudioEngine';
+import { RelaxAudioEngine, RelaxCue } from '../../core/platform/RelaxAudioEngine';
 
 type Phase = 'idle' | 'inhale' | 'hold' | 'exhale' | 'holdAfter';
 
@@ -71,6 +71,9 @@ export struct RelaxScreen {
     this.phase = p;
     this.phaseRemaining = this.phaseSeconds(p);
     this.circleScale = (p === 'inhale' || p === 'hold') ? 1.0 : 0.72;
+    if (this.isRunning) {
+      this.audio.playCue(this.cueForPhase(p)).catch((_: Error) => {});
+    }
   }
 
   private advance(): void {
@@ -141,6 +144,34 @@ export struct RelaxScreen {
     return '准备开始';
   }
 
+  private cueForPhase(p: Phase): RelaxCue {
+    if (p === 'inhale') { return RelaxCue.INHALE; }
+    if (p === 'hold') { return RelaxCue.HOLD; }
+    if (p === 'exhale') { return RelaxCue.EXHALE; }
+    return RelaxCue.HOLD_AFTER;
+  }
+
+  private timerStep(): number { return Math.max(1, this.config.timerStepSec); }
+  private timerMax(): number { return Math.max(this.timerStep(), this.config.maxTimerSec); }
+
+  private totalProgress(): number {
+    if (this.selectedTimerSec <= 0) { return 0; }
+    return Math.min(1, Math.max(0, this.elapsed / this.selectedTimerSec));
+  }
+
+  private phaseProgress(): number {
+    const total = this.phaseSeconds(this.phase);
+    if (total <= 0) { return 0; }
+    return Math.min(1, Math.max(0, (total - this.phaseRemaining) / total));
+  }
+
+  private clockText(sec: number): string {
+    const value = Math.max(0, Math.floor(sec));
+    const mm = Math.floor(value / 60).toString().padStart(2, '0');
+    const ss = (value % 60).toString().padStart(2, '0');
+    return mm + ':' + ss;
+  }
+
   build() {
     Column() {
       ScreenHeader({
@@ -198,24 +229,61 @@ export struct RelaxScreen {
               } else {
                 Text('点击开始').fontSize(13).fontColor(OrbitTheme.subInk);
               }
+              if (this.isRunning) {
+                Row() {
+                  Row().width(this.phaseProgress() * 140).height(3)
+                    .backgroundColor(OrbitTheme.mint).borderRadius(2);
+                }
+                .width(140).height(3)
+                .backgroundColor(OrbitTheme.outline).borderRadius(2)
+                .margin({ top: 6 });
+              }
             }
           }.height(270).width('100%');
 
-          Text('练习时长').fontSize(14).fontColor(OrbitTheme.ink);
-          Row({ space: 8 }) {
-            ForEach(this.config.timerOptionsSec, (sec: number) => {
-              Text((sec / 60).toString() + ' 分钟')
-                .fontSize(13)
-                .fontColor(sec === this.selectedTimerSec ? OrbitTheme.white : OrbitTheme.subInk)
-                .padding({ left: 12, right: 12, top: 7, bottom: 7 })
-                .backgroundColor(sec === this.selectedTimerSec ? OrbitTheme.indigo : OrbitTheme.surfaceVariant)
-                .borderRadius(20)
-                .onClick(() => { if (!this.isRunning) { this.selectedTimerSec = sec; } })
-            }, (sec: number) => sec.toString())
-          }
+          Row() {
+            Text('练习时长').fontSize(14).fontColor(OrbitTheme.ink);
+            Blank();
+            Text((this.selectedTimerSec / 60).toString() + ' 分钟 · 最长 60 分钟')
+              .fontSize(12).fontColor(OrbitTheme.indigo);
+          }.width('100%');
+
           if (this.isRunning) {
-            Text('已进行 ' + Math.floor(this.elapsed / 60).toString() + ' 分 ' +
-                 (this.elapsed % 60).toString() + ' 秒')
+            Row() {
+              Row()
+                .width((this.totalProgress() * 100).toString() + '%')
+                .height(8)
+                .backgroundColor(OrbitTheme.mint)
+                .borderRadius(4);
+            }
+            .width('100%').height(8)
+            .backgroundColor(OrbitTheme.surfaceVariant).borderRadius(4);
+            Row() {
+              Text('已进行 ' + this.clockText(this.elapsed)).fontSize(11).fontColor(OrbitTheme.subInk);
+              Blank();
+              Text('剩余 ' + this.clockText(this.selectedTimerSec - this.elapsed))
+                .fontSize(11).fontColor(OrbitTheme.subInk);
+            }.width('100%');
+          } else {
+            Slider({
+              value: this.selectedTimerSec,
+              min: this.timerStep(),
+              max: this.timerMax(),
+              step: this.timerStep(),
+              style: SliderStyle.OutSet
+            })
+              .width('100%')
+              .enabled(!this.isRunning)
+              .onChange((value: number) => {
+                const stepped = Math.round(value / this.timerStep()) * this.timerStep();
+                this.selectedTimerSec = Math.min(this.timerMax(), Math.max(this.timerStep(), stepped));
+              });
+            Row() {
+              Text('1 分钟').fontSize(10).fontColor(OrbitTheme.subInk);
+              Blank();
+              Text('60 分钟').fontSize(10).fontColor(OrbitTheme.subInk);
+            }.width('100%');
+            Text('拖动横线自定义时长，开始后可查看实时进度')
               .fontSize(11).fontColor(OrbitTheme.subInk);
           }
 

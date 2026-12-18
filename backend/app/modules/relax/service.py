@@ -11,7 +11,7 @@ from app.db.session import ensure_aware, utcnow
 from app.modules.relax.models import RelaxSession
 
 # 配置版本号：客户端据此缓存；参数变更时递增。
-RELAX_CONFIG_VERSION = "relax-v1"
+RELAX_CONFIG_VERSION = "relax-v2"
 
 # 呼吸节奏：inhale / hold / exhale / hold_after（秒）。hold_after 为呼完后的屏息。
 # 四端引导动画与倒计时完全由这里的参数驱动，保证跨端一致。
@@ -127,7 +127,9 @@ def relax_config() -> dict[str, Any]:
         "patterns": BREATH_PATTERNS,
         "noises": NOISE_SOURCES,
         "max_mix": 3,
-        "timer_options_sec": [180, 300, 600, 900],
+        "timer_options_sec": [180, 300, 600, 900, 1800, 3600],
+        "max_timer_sec": 3600,
+        "timer_step_sec": 60,
         "disclaimer": "呼吸练习为放松辅助，不能替代医疗建议；如感不适请立即停止。",
     }
 

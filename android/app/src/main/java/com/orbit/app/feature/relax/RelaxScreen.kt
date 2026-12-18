@@ -47,8 +47,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +60,7 @@ import com.orbit.app.core.network.RelaxConfigDto
 import com.orbit.app.core.network.RelaxSessionRequest
 import com.orbit.app.core.network.RelaxStatsDto
 import com.orbit.app.core.platform.RelaxAudioEngine
+import com.orbit.app.core.platform.RelaxCue
 import com.orbit.app.ui.components.GlassCard
 import com.orbit.app.ui.components.OrbitBackground
 import com.orbit.app.ui.theme.OrbitIndigo
@@ -67,6 +70,7 @@ import com.orbit.app.ui.theme.OrbitSubInk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
+import kotlin.math.roundToInt
 
 @Composable
 fun RelaxScreen(
@@ -76,7 +80,8 @@ fun RelaxScreen(
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val audio = remember { RelaxAudioEngine() }
+    val context = LocalContext.current
+    val audio = remember(context) { RelaxAudioEngine(context) }
 
     var config by remember { mutableStateOf(RelaxConfigDto.FALLBACK) }
     var selectedPatternId by remember { mutableStateOf(config.patterns.firstOrNull()?.id ?: "478") }
@@ -92,18 +97,21 @@ fun RelaxScreen(
     var finished by remember { mutableStateOf(false) }
 
     val pattern = config.patterns.firstOrNull { it.id == selectedPatternId } ?: config.patterns.firstOrNull()
+    val timerStep = config.timerStepSec.coerceAtLeast(1)
+    val timerMax = config.maxTimerSec.coerceAtLeast(timerStep)
+    val totalProgress = if (selectedTimerSec > 0) (elapsed.toFloat() / selectedTimerSec).coerceIn(0f, 1f) else 0f
+    val phaseTotal = phaseSecondsFor(pattern, phase)
+    val phaseProgress = if (phaseTotal > 0) ((phaseTotal - phaseRemaining).toFloat() / phaseTotal).coerceIn(0f, 1f) else 0f
 
     fun applyMix() { audio.setMix(mix.toMap(), config.noises) }
 
-    fun phaseSeconds(p: Phase): Int = when (p) {
-        Phase.Inhale -> pattern?.inhaleSec ?: 4
-        Phase.Hold -> pattern?.holdSec ?: 0
-        Phase.Exhale -> pattern?.exhaleSec ?: 4
-        Phase.HoldAfter -> pattern?.holdAfterSec ?: 0
-        Phase.Idle -> 0
-    }
+    fun phaseSeconds(p: Phase): Int = phaseSecondsFor(pattern, p)
 
-    fun setPhase(p: Phase) { phase = p; phaseRemaining = phaseSeconds(p) }
+    fun setPhase(p: Phase) {
+        phase = p
+        phaseRemaining = phaseSeconds(p)
+        if (isRunning) { audio.playCue(RelaxCue.fromPhase(p.name.replaceFirstChar { it.lowercase() })) }
+    }
 
     fun advance() {
         val pat = pattern ?: return
@@ -257,28 +265,62 @@ fun RelaxScreen(
                                 } else {
                                     Text("点击开始", fontSize = 13.sp, color = OrbitSubInk)
                                 }
+                                if (isRunning) {
+                                    Box(
+                                        Modifier.fillMaxWidth(0.62f).height(3.dp)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(OrbitSubInk.copy(alpha = 0.25f))
+                                    ) {
+                                        Box(
+                                            Modifier.fillMaxWidth(fraction = phaseProgress).height(3.dp)
+                                                .clip(RoundedCornerShape(2.dp))
+                                                .background(OrbitMint)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                Text("练习时长", fontSize = 14.sp, color = OrbitInk)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    config.timerOptionsSec.forEach { sec ->
-                        FilterChip(
-                            selected = selectedTimerSec == sec,
-                            enabled = !isRunning,
-                            onClick = { selectedTimerSec = sec },
-                            label = { Text("${sec / 60} 分钟") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = OrbitIndigo,
-                                selectedLabelColor = Color.White
-                            )
-                        )
-                    }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("练习时长", fontSize = 14.sp, color = OrbitInk)
+                    Spacer(Modifier.weight(1f))
+                    Text("${selectedTimerSec / 60} 分钟 · 最长 60 分钟", fontSize = 12.sp, color = OrbitIndigo)
                 }
                 if (isRunning) {
-                    Text("已进行 ${elapsed / 60} 分 ${elapsed % 60} 秒", fontSize = 11.sp, color = OrbitSubInk)
+                    Box(
+                        Modifier.fillMaxWidth().height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(OrbitSubInk.copy(alpha = 0.18f))
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(fraction = totalProgress).height(8.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(OrbitMint)
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("已进行 ${clockText(elapsed)}", fontSize = 11.sp, color = OrbitSubInk)
+                        Text("剩余 ${clockText((selectedTimerSec - elapsed).coerceAtLeast(0))}",
+                            fontSize = 11.sp, color = OrbitSubInk)
+                    }
+                } else {
+                    Slider(
+                        value = selectedTimerSec.toFloat(),
+                        onValueChange = {
+                            val stepped = (it / timerStep).roundToInt() * timerStep
+                            selectedTimerSec = stepped.coerceIn(timerStep, timerMax)
+                        },
+                        valueRange = timerStep.toFloat()..timerMax.toFloat(),
+                        steps = ((timerMax / timerStep) - 1).coerceAtLeast(0),
+                        colors = SliderDefaults.colors(thumbColor = OrbitMint, activeTrackColor = OrbitMint)
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("1 分钟", fontSize = 10.sp, color = OrbitSubInk)
+                        Text("60 分钟", fontSize = 10.sp, color = OrbitSubInk)
+                    }
+                    Text("拖动横线自定义时长，开始后可查看实时进度", fontSize = 11.sp, color = OrbitSubInk)
                 }
 
                 Text("自然白噪声（可叠加）", fontSize = 14.sp, color = OrbitInk)
@@ -364,6 +406,16 @@ private fun NoiseRow(noise: NoiseSourceDto, mix: MutableMap<String, Float>, maxM
              fontSize = 11.sp, color = OrbitSubInk, modifier = Modifier.width(36.dp))
     }
 }
+
+private fun phaseSecondsFor(pattern: BreathPatternDto?, phase: Phase): Int = when (phase) {
+    Phase.Inhale -> pattern?.inhaleSec ?: 4
+    Phase.Hold -> pattern?.holdSec ?: 0
+    Phase.Exhale -> pattern?.exhaleSec ?: 4
+    Phase.HoldAfter -> pattern?.holdAfterSec ?: 0
+    Phase.Idle -> 0
+}
+
+private fun clockText(sec: Int): String = "%02d:%02d".format(sec / 60, sec % 60)
 
 private enum class Phase {
     Idle, Inhale, Hold, Exhale, HoldAfter;

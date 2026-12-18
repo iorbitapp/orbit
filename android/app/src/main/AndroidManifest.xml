@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 呼吸练习阶段切换时提供轻微触感反馈 -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- 使用情况访问权限：仅在用户手动授权后读取前台应用事件，不采集应用内内容 -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"

@@ -649,16 +649,19 @@ struct NoiseSourceDto: Codable, Identifiable {
 }
 
 struct RelaxConfigDto: Codable {
-    var version: String = "relax-v1"
+    var version: String = "relax-v2"
     var patterns: [BreathPatternDto] = []
     var noises: [NoiseSourceDto] = []
     var maxMix: Int = 3
-    var timerOptionsSec: [Int] = [180, 300, 600, 900]
+    var timerOptionsSec: [Int] = [180, 300, 600, 900, 1800, 3600]
+    var maxTimerSec: Int = 3600
+    var timerStepSec: Int = 60
     var disclaimer: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case version, patterns, noises, disclaimer
         case maxMix = "max_mix", timerOptionsSec = "timer_options_sec"
+        case maxTimerSec = "max_timer_sec", timerStepSec = "timer_step_sec"
     }
 
     /// 服务端未返回时的内置兜底，保证离线可用
@@ -677,11 +680,21 @@ struct RelaxConfigDto: Codable {
                              inhaleSec: 5, holdSec: 0, exhaleSec: 5, holdAfterSec: 0, suggestedCycles: 6),
         ]
         c.noises = [
-            NoiseSourceDto(id: "wind", name: "微风", kind: "pink"),
-            NoiseSourceDto(id: "ocean", name: "海浪", kind: "brown"),
-            NoiseSourceDto(id: "rain", name: "细雨", kind: "white"),
-            NoiseSourceDto(id: "stream", name: "溪流", kind: "pink"),
-            NoiseSourceDto(id: "campfire", name: "篝火", kind: "brown"),
+            NoiseSourceDto(id: "wind", name: "微风", kind: "pink",
+                           filter: NoiseFilterDto(type: "lowpass", cutoffHz: 520, q: 0.7),
+                           lfo: NoiseLfoDto(freqHz: 0.08, depth: 0.65), crackle: 0, defaultVolume: 0.55),
+            NoiseSourceDto(id: "ocean", name: "海浪", kind: "brown",
+                           filter: NoiseFilterDto(type: "lowpass", cutoffHz: 860, q: 0.7),
+                           lfo: NoiseLfoDto(freqHz: 0.12, depth: 0.85), crackle: 0, defaultVolume: 0.6),
+            NoiseSourceDto(id: "rain", name: "细雨", kind: "white",
+                           filter: NoiseFilterDto(type: "highpass", cutoffHz: 900, q: 0.5),
+                           lfo: NoiseLfoDto(freqHz: 0.4, depth: 0.12), crackle: 3, defaultVolume: 0.5),
+            NoiseSourceDto(id: "stream", name: "溪流", kind: "pink",
+                           filter: NoiseFilterDto(type: "bandpass", cutoffHz: 1300, q: 0.9),
+                           lfo: NoiseLfoDto(freqHz: 1.1, depth: 0.35), crackle: 0, defaultVolume: 0.5),
+            NoiseSourceDto(id: "campfire", name: "篝火", kind: "brown",
+                           filter: NoiseFilterDto(type: "lowpass", cutoffHz: 420, q: 0.7),
+                           lfo: NoiseLfoDto(freqHz: 0.15, depth: 0.3), crackle: 6, defaultVolume: 0.45),
         ]
         return c
     }()

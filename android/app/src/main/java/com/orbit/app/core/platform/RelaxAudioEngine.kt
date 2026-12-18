@@ -1,14 +1,50 @@
 package com.orbit.app.core.platform
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import com.orbit.app.core.network.NoiseSourceDto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
+
+/** 呼吸阶段的提示音与震动参数：吸气上扬、屏息低沉、呼气下沉。 */
+enum class RelaxCue(
+    val startHz: Double,
+    val endHz: Double,
+    val durationSec: Double,
+    val intensity: Double,
+    val hapticPattern: LongArray
+) {
+    INHALE(420.0, 660.0, 0.36, 0.42, longArrayOf(0, 28)),
+    HOLD(260.0, 240.0, 0.42, 0.34, longArrayOf(0, 45, 35, 25)),
+    EXHALE(620.0, 330.0, 0.44, 0.40, longArrayOf(0, 80)),
+    HOLD_AFTER(320.0, 300.0, 0.20, 0.26, longArrayOf(0, 18));
+
+    companion object {
+        fun fromPhase(phase: String): RelaxCue = when (phase) {
+            "inhale" -> INHALE
+            "hold" -> HOLD
+            "exhale" -> EXHALE
+            "holdAfter" -> HOLD_AFTER
+            else -> HOLD_AFTER
+        }
+    }
+}
 
 /**
  * 白噪声实时合成引擎：不依赖音频素材，按服务端下发的合成参数生成
@@ -16,11 +52,23 @@ import kotlin.random.Random
  *
  * 每路音源用一个独立 AudioTrack 推 PCM 流：噪声基底（white/pink/brown）
  * → 一阶滤波 → LFO 缓慢起伏 → 随机爆裂，离线可用。
+ * 同时负责呼吸阶段的短提示音与触感反馈。
  */
-class RelaxAudioEngine {
+class RelaxAudioEngine(private val context: Context) {
     private val tracks = mutableMapOf<String, Voice>()
     private val sampleRate = 44100
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)
+    private val audioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+        .build()
+    private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        .setAudioAttributes(audioAttributes)
+        .setAcceptsDelayedFocusGain(false)
+        .build()
+    private var focusGranted = false
 
     private class Voice(
         val track: android.media.AudioTrack,
@@ -87,6 +135,7 @@ class RelaxAudioEngine {
 
     /** 设置混音。id → 音量 0..1；传空停止全部。 */
     fun setMix(mix: Map<String, Float>, noises: List<NoiseSourceDto>) {
+        if (mix.isNotEmpty()) requestAudioFocus()
         for (id in tracks.keys.toList()) {
             if (!mix.containsKey(id)) removeVoice(id)
         }
@@ -100,28 +149,109 @@ class RelaxAudioEngine {
         }
     }
 
-    private fun addVoice(id: String, noise: NoiseSourceDto, volume: Float) {
-        val bufSize = android.media.AudioTrack.getMinBufferSize(
+    /** 呼吸阶段切换时调用：播放阶段专属提示音，并触发对应强度震动。 */
+    fun playCue(cue: RelaxCue) {
+        playCueTone(cue)
+        vibrate(cue)
+    }
+
+    private fun requestAudioFocus() {
+        if (focusGranted) return
+        focusGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.requestAudioFocus(
+                null,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+            ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        if (!focusGranted) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioManager.abandonAudioFocusRequest(focusRequest)
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.abandonAudioFocus(null)
+        }
+        focusGranted = false
+    }
+
+    private fun playCueTone(cue: RelaxCue) {
+        requestAudioFocus()
+        val frames = (sampleRate * cue.durationSec).toInt()
+        val pcm = ShortArray(frames)
+        for (i in 0 until frames) {
+            val t = i.toDouble() / sampleRate
+            val progress = (t / cue.durationSec).coerceIn(0.0, 1.0)
+            val freq = cue.startHz + (cue.endHz - cue.startHz) * progress
+            val attack = (t / 0.018).coerceAtMost(1.0)
+            val decay = Math.pow((1.0 - progress).coerceAtLeast(0.0), 1.7)
+            val wave = sin(2.0 * PI * freq * t) + 0.22 * sin(4.0 * PI * freq * t)
+            pcm[i] = (wave * attack * decay * cue.intensity * 0.5 * 32767).toInt().toShort()
+        }
+        val bufferSize = AudioTrack.getMinBufferSize(
             sampleRate,
-            android.media.AudioFormat.CHANNEL_OUT_MONO,
-            android.media.AudioFormat.ENCODING_PCM_16BIT
-        ).coerceAtLeast(sampleRate / 2)
-        val track = android.media.AudioTrack.Builder()
-            .setAudioAttributes(
-                android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(pcm.size * 2)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(audioAttributes)
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
             )
+            .setBufferSizeInBytes(bufferSize)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        track.play()
+        track.write(pcm, 0, frames)
+        scope.launch {
+            delay((cue.durationSec * 1000 + 140).toLong())
+            try {
+                track.stop()
+                track.release()
+            } catch (_: Exception) {}
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun vibrate(cue: RelaxCue) {
+        val v = vibrator ?: return
+        if (!v.hasVibrator()) return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                v.vibrate(VibrationEffect.createWaveform(cue.hapticPattern, -1))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(cue.hapticPattern, -1)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun addVoice(id: String, noise: NoiseSourceDto, volume: Float) {
+        val bufSize = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(sampleRate / 2)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(audioAttributes)
             .setAudioFormat(
-                android.media.AudioFormat.Builder()
-                    .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                     .setSampleRate(sampleRate)
-                    .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
             )
             .setBufferSizeInBytes(bufSize)
-            .setTransferMode(android.media.AudioTrack.MODE_STREAM)
+            .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         track.play()
         val gen = Generator(noise)
@@ -149,5 +279,6 @@ class RelaxAudioEngine {
 
     suspend fun stop() = withContext(Dispatchers.Main) {
         for (id in tracks.keys.toList()) removeVoice(id)
+        abandonAudioFocus()
     }
 }

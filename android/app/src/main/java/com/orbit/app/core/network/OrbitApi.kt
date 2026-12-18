@@ -494,11 +494,13 @@ data class NoiseSourceDto(
 
 @Serializable
 data class RelaxConfigDto(
-    val version: String = "relax-v1",
+    val version: String = "relax-v2",
     val patterns: List<BreathPatternDto> = emptyList(),
     val noises: List<NoiseSourceDto> = emptyList(),
     @SerialName("max_mix") val maxMix: Int = 3,
-    @SerialName("timer_options_sec") val timerOptionsSec: List<Int> = listOf(180, 300, 600, 900),
+    @SerialName("timer_options_sec") val timerOptionsSec: List<Int> = listOf(180, 300, 600, 900, 1800, 3600),
+    @SerialName("max_timer_sec") val maxTimerSec: Int = 3600,
+    @SerialName("timer_step_sec") val timerStepSec: Int = 60,
     val disclaimer: String? = null
 ) {
     companion object {
@@ -511,11 +513,11 @@ data class RelaxConfigDto(
                 BreathPatternDto("calm", "舒缓呼吸", "吸 5 · 呼 5", 5, 0, 5, 0, 6)
             ),
             noises = listOf(
-                NoiseSourceDto("wind", "微风", "pink"),
-                NoiseSourceDto("ocean", "海浪", "brown"),
-                NoiseSourceDto("rain", "细雨", "white"),
-                NoiseSourceDto("stream", "溪流", "pink"),
-                NoiseSourceDto("campfire", "篝火", "brown")
+                NoiseSourceDto("wind", "微风", "pink", NoiseFilterDto("lowpass", 520.0, 0.7), NoiseLfoDto(0.08, 0.65), 0.0, 0.55),
+                NoiseSourceDto("ocean", "海浪", "brown", NoiseFilterDto("lowpass", 860.0, 0.7), NoiseLfoDto(0.12, 0.85), 0.0, 0.6),
+                NoiseSourceDto("rain", "细雨", "white", NoiseFilterDto("highpass", 900.0, 0.5), NoiseLfoDto(0.4, 0.12), 3.0, 0.5),
+                NoiseSourceDto("stream", "溪流", "pink", NoiseFilterDto("bandpass", 1300.0, 0.9), NoiseLfoDto(1.1, 0.35), 0.0, 0.5),
+                NoiseSourceDto("campfire", "篝火", "brown", NoiseFilterDto("lowpass", 420.0, 0.7), NoiseLfoDto(0.15, 0.3), 6.0, 0.45)
             )
         )
     }

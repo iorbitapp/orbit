@@ -40,6 +40,16 @@ struct RelaxScreen: View {
             case .inhale, .hold: return 1.0
             }
         }
+        /// 阶段提示音与震动类型
+        var cue: RelaxCue {
+            switch self {
+            case .idle: return .holdAfter
+            case .inhale: return .inhale
+            case .hold: return .hold
+            case .exhale: return .exhale
+            case .holdAfter: return .holdAfter
+            }
+        }
     }
 
     private var pattern: BreathPatternDto? {
@@ -56,6 +66,25 @@ struct RelaxScreen: View {
         case .holdAfter: return pat.holdAfterSec
         default: return 0
         }
+    }
+
+    private var timerStep: Int { max(1, config.timerStepSec) }
+    private var timerMax: Int { max(timerStep, config.maxTimerSec) }
+
+    private var totalProgress: Double {
+        guard selectedTimerSec > 0 else { return 0 }
+        return min(1, max(0, Double(elapsedSec) / Double(selectedTimerSec)))
+    }
+
+    private var phaseProgress: Double {
+        let total = phaseSeconds(phase)
+        guard total > 0 else { return 0 }
+        return min(1, max(0, Double(total - phaseRemaining) / Double(total)))
+    }
+
+    private func clockText(_ sec: Int) -> String {
+        let s = max(0, sec)
+        return String(format: "%02d:%02d", s / 60, s % 60)
     }
 
     /// 按当前阶段推进到下一阶段，跳过 0 秒阶段；一轮结束回到吸气并计数。
@@ -85,6 +114,9 @@ struct RelaxScreen: View {
     private func setPhase(_ newPhase: Phase) {
         phase = newPhase
         phaseRemaining = phaseSeconds(newPhase)
+        if isRunning {
+            audio.playCue(newPhase.cue)
+        }
     }
 
     init(onBack: @escaping () -> Void) {
@@ -228,33 +260,68 @@ struct RelaxScreen: View {
                         .foregroundStyle(OrbitTheme.subInk)
                 }
             }
+            if isRunning {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(OrbitTheme.outline).frame(width: 150, height: 3)
+                    Capsule().fill(OrbitTheme.mint)
+                        .frame(width: 150 * phaseProgress, height: 3)
+                        .animation(.linear(duration: 0.25), value: phaseProgress)
+                }
+                .padding(.top, 6)
+            }
         }
         .frame(height: 270)
     }
 
     private var timerPicker: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("练习时长").font(.system(size: 14, weight: .semibold)).foregroundStyle(OrbitTheme.ink)
-            HStack(spacing: 8) {
-                ForEach(config.timerOptionsSec, id: \.self) { sec in
-                    Button {
-                        guard !isRunning else { return }
-                        selectedTimerSec = sec
-                    } label: {
-                        Text("\(sec / 60) 分钟")
-                            .font(.system(size: 13, weight: selectedTimerSec == sec ? .semibold : .regular))
-                            .foregroundStyle(selectedTimerSec == sec ? OrbitTheme.onBrand : OrbitTheme.subInk)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(selectedTimerSec == sec
-                                                       ? OrbitTheme.indigo : OrbitTheme.surfaceVariant))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isRunning)
-                }
+            HStack {
+                Text("练习时长").font(.system(size: 14, weight: .semibold)).foregroundStyle(OrbitTheme.ink)
+                Spacer()
+                Text("\(selectedTimerSec / 60) 分钟 · 最长 60 分钟")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(OrbitTheme.accent)
             }
             if isRunning {
-                Text("已进行 \(elapsedSec / 60) 分 \(elapsedSec % 60) 秒 · 剩余 \(max(0, selectedTimerSec - elapsedSec) / 60 + 1) 分钟")
+                VStack(spacing: 6) {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(OrbitTheme.outline).frame(height: 8)
+                            Capsule().fill(OrbitTheme.mint)
+                                .frame(width: geo.size.width * totalProgress, height: 8)
+                                .animation(.linear(duration: 0.25), value: totalProgress)
+                        }
+                    }
+                    .frame(height: 8)
+                    HStack {
+                        Text("已进行 \(clockText(elapsedSec))")
+                        Spacer()
+                        Text("剩余 \(clockText(max(0, selectedTimerSec - elapsedSec)))")
+                    }
+                    .font(.system(size: 11))
+                    .foregroundStyle(OrbitTheme.subInk)
+                }
+            } else {
+                Slider(
+                    value: Binding(
+                        get: { Double(selectedTimerSec) },
+                        set: { raw in
+                            let stepped = Int(raw) / timerStep * timerStep
+                            selectedTimerSec = min(timerMax, max(timerStep, stepped))
+                        }
+                    ),
+                    in: Double(timerStep)...Double(timerMax),
+                    step: Double(timerStep)
+                )
+                .accentColor(OrbitTheme.mint)
+                HStack {
+                    Text("1 分钟")
+                    Spacer()
+                    Text("60 分钟")
+                }
+                .font(.system(size: 10))
+                .foregroundStyle(OrbitTheme.subInk)
+                Text("拖动横线自定义时长，开始后可查看实时进度")
                     .font(.system(size: 11))
                     .foregroundStyle(OrbitTheme.subInk)
             }
