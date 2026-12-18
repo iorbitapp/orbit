@@ -10,6 +10,7 @@ export struct HomeScreen {
   onStartFocus: () => void = () => {};
   onOpenFocus: () => void = () => {};
   onViewRecords: () => void = () => {};
+  onOpenRelax: () => void = () => {};
   onShowResult: (result: SessionResultDto) => void = () => {};
 
   private vm: OrbitViewModel = OrbitViewModel.shared();
@@ -101,6 +102,24 @@ export struct HomeScreen {
             })
           }
           .margin({ top: 20 })
+
+          Column() {
+            GlassCard() {
+              Row() {
+                Text('呼吸放松 · 4-7-8 / 箱式呼吸 · 自然白噪声')
+                  .fontSize(13)
+                  .fontColor(OrbitTheme.ink)
+                  .layoutWeight(1);
+                Text('>')
+                  .fontSize(16)
+                  .fontColor(OrbitTheme.subInk);
+              }
+              .width('100%')
+              .onClick(() => { this.onOpenRelax(); })
+            }
+          }
+          .width('100%')
+          .margin({ top: 12 })
 
           Column() {
             SectionTitle('今日建议')

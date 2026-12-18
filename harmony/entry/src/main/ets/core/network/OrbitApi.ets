@@ -8,7 +8,8 @@ import {
   InsightsResponse, AppealDto, AppealRequest, PaymentCatalogDto, PaymentOrderActionDto, PaymentOrdersDto,
   PaymentOrderStatusDto, BankCardsDto, BankCardDto, CardBindingActionDto,
   CreatePaymentOrderRequest, SettleRequest,
-  EventBatchRequest, EventBatchResponse
+  EventBatchRequest, EventBatchResponse,
+  RelaxConfigDto, RelaxSessionRequest, RelaxSessionResponse, RelaxStatsDto
 } from '../models/OrbitModels';
 
 /** 请求体必须显式声明 interface，ArkTS 不接受无类型的对象字面量 */
@@ -301,5 +302,19 @@ export class OrbitApi {
   async health(): Promise<string> {
     const raw = await this.request(http.RequestMethod.GET, 'api/v1/health') as Record<string, Object>;
     return typeof raw['status'] === 'string' ? raw['status'] as string : '';
+  }
+
+  // ---------- 呼吸放松 ----------
+
+  async relaxConfig(): Promise<RelaxConfigDto> {
+    return await this.request(http.RequestMethod.GET, 'api/v1/relax/config') as RelaxConfigDto;
+  }
+
+  async uploadRelaxSession(body: RelaxSessionRequest): Promise<RelaxSessionResponse> {
+    return await this.request(http.RequestMethod.POST, 'api/v1/relax/sessions', body) as RelaxSessionResponse;
+  }
+
+  async relaxStats(): Promise<RelaxStatsDto> {
+    return await this.request(http.RequestMethod.GET, 'api/v1/relax/stats') as RelaxStatsDto;
   }
 }

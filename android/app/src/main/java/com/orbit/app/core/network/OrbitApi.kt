@@ -452,6 +452,107 @@ data class AppealDto(
     @SerialName("resolved_at") val resolvedAt: String? = null
 )
 
+// ===== 呼吸放松 =====
+
+@Serializable
+data class BreathPatternDto(
+    val id: String,
+    val name: String,
+    val description: String? = null,
+    @SerialName("inhale_sec") val inhaleSec: Int,
+    @SerialName("hold_sec") val holdSec: Int,
+    @SerialName("exhale_sec") val exhaleSec: Int,
+    @SerialName("hold_after_sec") val holdAfterSec: Int,
+    @SerialName("suggested_cycles") val suggestedCycles: Int = 4
+) {
+    val cycleSec: Int get() = inhaleSec + holdSec + exhaleSec + holdAfterSec
+}
+
+@Serializable
+data class NoiseFilterDto(
+    val type: String = "lowpass",
+    @SerialName("cutoff_hz") val cutoffHz: Double = 500.0,
+    val q: Double = 0.7
+)
+
+@Serializable
+data class NoiseLfoDto(
+    @SerialName("freq_hz") val freqHz: Double = 0.1,
+    val depth: Double = 0.5
+)
+
+@Serializable
+data class NoiseSourceDto(
+    val id: String,
+    val name: String,
+    val kind: String = "pink",
+    val filter: NoiseFilterDto = NoiseFilterDto(),
+    val lfo: NoiseLfoDto = NoiseLfoDto(),
+    val crackle: Double = 0.0,
+    @SerialName("default_volume") val defaultVolume: Double = 0.5
+)
+
+@Serializable
+data class RelaxConfigDto(
+    val version: String = "relax-v1",
+    val patterns: List<BreathPatternDto> = emptyList(),
+    val noises: List<NoiseSourceDto> = emptyList(),
+    @SerialName("max_mix") val maxMix: Int = 3,
+    @SerialName("timer_options_sec") val timerOptionsSec: List<Int> = listOf(180, 300, 600, 900),
+    val disclaimer: String? = null
+) {
+    companion object {
+        val FALLBACK = RelaxConfigDto(
+            patterns = listOf(
+                BreathPatternDto("478", "4-7-8 呼吸", "吸 4 · 屏 7 · 呼 8", 4, 7, 8, 0, 4),
+                BreathPatternDto("even", "均匀呼吸", "吸 4 · 呼 4", 4, 0, 4, 0, 8),
+                BreathPatternDto("box", "箱式呼吸", "吸屏呼屏各 4 秒", 4, 4, 4, 4, 6),
+                BreathPatternDto("belly", "腹式深呼吸", "吸 4 · 屏 2 · 呼 6", 4, 2, 6, 0, 6),
+                BreathPatternDto("calm", "舒缓呼吸", "吸 5 · 呼 5", 5, 0, 5, 0, 6)
+            ),
+            noises = listOf(
+                NoiseSourceDto("wind", "微风", "pink"),
+                NoiseSourceDto("ocean", "海浪", "brown"),
+                NoiseSourceDto("rain", "细雨", "white"),
+                NoiseSourceDto("stream", "溪流", "pink"),
+                NoiseSourceDto("campfire", "篝火", "brown")
+            )
+        )
+    }
+}
+
+@Serializable
+data class RelaxSessionRequest(
+    @SerialName("pattern_id") val patternId: String,
+    @SerialName("noise_id") val noiseId: String? = null,
+    @SerialName("planned_sec") val plannedSec: Int,
+    @SerialName("actual_sec") val actualSec: Int,
+    val cycles: Int,
+    val completed: Boolean,
+    @SerialName("idempotency_key") val idempotencyKey: String
+)
+
+@Serializable
+data class RelaxSessionResponse(
+    @SerialName("record_id") val recordId: String = "",
+    val created: Boolean = false,
+    @SerialName("pattern_id") val patternId: String = "",
+    @SerialName("actual_sec") val actualSec: Int = 0
+)
+
+@Serializable
+data class RelaxDayDto(val date: String = "", val sec: Int = 0)
+
+@Serializable
+data class RelaxStatsDto(
+    @SerialName("total_sec") val totalSec: Int = 0,
+    @SerialName("total_sessions") val totalSessions: Int = 0,
+    @SerialName("completed_sessions") val completedSessions: Int = 0,
+    @SerialName("streak_days") val streakDays: Int = 0,
+    @SerialName("by_pattern") val byPattern: Map<String, Int> = emptyMap(),
+    @SerialName("last_7_days") val last7Days: List<RelaxDayDto> = emptyList()
+)
+
 @Serializable
 data class ErrorEnvelope(val error: ErrorBody)
 
@@ -573,6 +674,15 @@ interface OrbitApi {
 
     @DELETE("api/v1/account")
     suspend fun deleteAccount()
+
+    @GET("api/v1/relax/config")
+    suspend fun relaxConfig(): RelaxConfigDto
+
+    @POST("api/v1/relax/sessions")
+    suspend fun uploadRelaxSession(@Body body: RelaxSessionRequest): RelaxSessionResponse
+
+    @GET("api/v1/relax/stats")
+    suspend fun relaxStats(): RelaxStatsDto
 }
 
 class TokenHolder {

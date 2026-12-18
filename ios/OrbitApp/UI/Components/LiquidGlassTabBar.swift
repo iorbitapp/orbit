@@ -25,8 +25,9 @@ extension LiquidGlassTab {
 ///
 /// 交互约定（与支付宝参考一致）：
 /// - **默认态**：没有常驻的圆/光晕，四个图标与文字固定在各自位置；选中项只把图标与文字变蓝。
-/// - **按住态**：`glassEffect(.regular.tint(...).interactive(true))` 生成半透明蓝色水滴/透镜，
+/// - **按住态**：`glassEffect(.regular.interactive(true))` 生成无色透明液态玻璃「横向椭圆」透镜，
 ///   中心与被按住图标中心重合，图标原地放大、不变位置上移；手滑到哪儿水滴跟到哪儿。
+///   滑动到两 Tab 之间时椭圆横向拉伸、纵向略收（果冻形变），图标平滑替换，按下/吸附均为弹簧动画。
 /// - 松手时水滴收回，并吸附到最近的 Tab 切换页面；点击图标直接切换。
 struct OrbitGlassTabBar: View {
     @Binding var selection: String
@@ -35,7 +36,11 @@ struct OrbitGlassTabBar: View {
     /// 水滴的连续位置（0 .. count-1），与手指连续移动。
     @State private var highlightPos: CGFloat = 0
     @State private var isDragging = false
-    @State private var dragStartPos: CGFloat = 0
+
+    /// 手势视图左边缘到 tab 行 HStack 左边缘的距离：外层胶囊 padding 16 + tabRow padding 8。
+    /// 拖拽定位用它把手指坐标换算成 tab 连续序号，必须与下面两处 padding 保持一致。
+    private let barHorizontalPadding: CGFloat = 16
+    private let tabRowPadding: CGFloat = 8
 
     private var currentIndex: Int {
         tabs.firstIndex { $0.route == selection } ?? 0
@@ -44,6 +49,19 @@ struct OrbitGlassTabBar: View {
     /// 水滴当前覆盖的 tab 序号，决定放大哪个图标、以及图标/文字颜色。
     private var visualIndex: Int {
         min(max(Int(highlightPos.rounded()), 0), tabs.count - 1)
+    }
+
+    /// 横向椭圆透镜尺寸：比原来的 48×48 正圆更宽、略高，形成放大的横向玻璃椭圆。
+    private let lensWidth: CGFloat = 72
+    private let lensHeight: CGFloat = 50
+    /// 图标区高 42，中心 y = 21；透镜左上角 y = 21 - 高度/2，两者中心重合、不遮挡文字。
+    private var lensOffsetY: CGFloat { 21 - lensHeight / 2 }
+
+    /// 手指滑到两个 Tab 之间时椭圆被轻微横向拉伸，模拟水滴被「拉扯」的果冻形变，
+    /// 离中心越远拉伸越明显；即时计算、不引入延迟，保持精确跟手。
+    private var lensStretch: CGFloat {
+        let d = highlightPos - highlightPos.rounded()   // [-0.5, 0.5]
+        return min(abs(d) * 0.26, 0.14)
     }
 
     var body: some View {
@@ -59,24 +77,32 @@ struct OrbitGlassTabBar: View {
                         Capsule(style: .continuous)
                             .stroke(OrbitTheme.glassBarStroke, lineWidth: 0.8)
                     )
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, barHorizontalPadding)
                     .padding(.bottom, 8)
                     .simultaneousGesture(
                         // minimumDistance 0：手指一按下就出现水滴，符合「按住图标时出现」
                         DragGesture(minimumDistance: 0)
                             .onChanged { value in
                                 if !isDragging {
-                                    dragStartPos = highlightPos
-                                    withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.72)) {
+                                    // 按下瞬间：弹性出场，quick 但有回弹质感
+                                    withAnimation(.spring(response: 0.26, dampingFraction: 0.7)) {
                                         isDragging = true
                                     }
                                 }
-                                let raw = dragStartPos + value.translation.width / tabWidth
-                                highlightPos = min(max(raw, 0), CGFloat(tabs.count - 1))
+                                // 直接按「手指当前位置」定位水滴，而不是以当前选中项为起点累加位移：
+                                // 后者会让按住任意图标时水滴先跳回上次选中的那一格（常在两端），
+                                // 这正是「按不住、总跳到两侧」的根因。
+                                let originX = barHorizontalPadding + tabRowPadding
+                                let pos = (value.location.x - originX) / tabWidth - 0.5
+                                // 跟手位置用极短 spring 抹平手势采样的抖动，阻尼高所以不粘手
+                                withAnimation(.spring(response: 0.10, dampingFraction: 1.0)) {
+                                    highlightPos = min(max(pos, 0), CGFloat(tabs.count - 1))
+                                }
                             }
                             .onEnded { _ in
                                 let target = Int(highlightPos.rounded())
-                                withAnimation(.smooth(duration: 0.28)) {
+                                // 松手吸附：弹簧回位 + 水滴收回，带轻微回弹
+                                withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
                                     isDragging = false
                                     highlightPos = CGFloat(target)
                                     if tabs.indices.contains(target),
@@ -104,7 +130,7 @@ struct OrbitGlassTabBar: View {
         }
         .onChange(of: selection) { _, _ in
             guard !isDragging else { return }
-            withAnimation(.smooth(duration: 0.25)) {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
                 highlightPos = CGFloat(currentIndex)
             }
         }
@@ -127,7 +153,7 @@ struct OrbitGlassTabBar: View {
             HStack(spacing: 0) {
                 ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
                     Button {
-                        withAnimation(.smooth(duration: 0.25)) {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
                             selection = tab.route
                             highlightPos = CGFloat(index)
                         }
@@ -161,20 +187,35 @@ struct OrbitGlassTabBar: View {
                 }
             }
 
-            // 按住时才出现的半透明「水滴」玻璃透镜：只在原地放大，不做上移。
-            // 图标区为 42pt 高，中心 y = 21；透镜 48pt，故 offset.y = 21 - 24 = -3，
-            // 两者中心完全重合；透镜底边 y = 45 恰好在文字上方，不遮挡 label。
+            // 按住时才出现的横向椭圆玻璃透镜：只在原地放大，不做上移。
+            // 透镜中心与图标中心重合；滑动到两 Tab 之间时横向拉伸、纵向略收，模拟果冻形变。
             if isDragging {
-                WaterDropLens(systemImage: tabs[visualIndex].systemImage)
+                WaterDropLens(
+                    systemImage: tabs[visualIndex].systemImage,
+                    width: lensWidth,
+                    height: lensHeight
+                )
                     .offset(
-                        x: (highlightPos + 0.5) * tabWidth - 24,
-                        y: -3
+                        x: (highlightPos + 0.5) * tabWidth - lensWidth / 2,
+                        y: lensOffsetY
                     )
-                    .transition(.scale(scale: 0.65).combined(with: .opacity))
+                    // 果冻形变：横向拉长、纵向略收，中心不变所以仍精确跟手
+                    .scaleEffect(
+                        x: 1 + lensStretch,
+                        y: 1 - lensStretch * 0.45,
+                        anchor: .center
+                    )
+                    // 出场/收回用 spring，配合内部图标的平滑替换
+                    .transition(
+                        .asymmetric(
+                            insertion: .scale(scale: 0.7).combined(with: .opacity),
+                            removal: .scale(scale: 0.85).combined(with: .opacity)
+                        )
+                    )
                     .allowsHitTesting(false)
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, tabRowPadding)
         .padding(.vertical, 8)
     }
 }
@@ -195,40 +236,50 @@ private struct GlassCapsuleModifier: ViewModifier {
     }
 }
 
-/// 按住图标时出现的「水滴 / 透镜」：官方 interactive 玻璃圆，内含放大图标与顶部高光。
+/// 按住图标时出现的「水滴 / 透镜」：无色透明液态玻璃圆，内含放大图标与顶部高光。
 private struct WaterDropLens: View {
     let systemImage: String
+    let width: CGFloat
+    let height: CGFloat
 
     var body: some View {
         ZStack {
             Image(systemName: systemImage)
-                .font(.system(size: 26, weight: .bold))
-                .foregroundStyle(.white)
-            // 顶部高光弧，模拟水滴反光
+                .font(.system(size: 30, weight: .bold))
+                // 透明玻璃无底色，图标用主题自适应高级色，深浅色模式下都清晰
+                .foregroundStyle(OrbitTheme.glassSelectedLabel)
+                // 滑到相邻 Tab 时图标平滑替换，而不是瞬间跳变
+                .contentTransition(.symbolEffect(.replace, options: .speed(2)))
+            // 顶部高光弧，模拟玻璃反光（深色下更明显，浅色下自动减弱）
             Ellipse()
-                .fill(Color.white.opacity(0.55))
-                .frame(width: 28, height: 11)
-                .offset(y: -15)
+                .fill(Color.white.opacity(0.45))
+                .frame(width: 34, height: 12)
+                .offset(y: -16)
                 .blur(radius: 3)
         }
-        .frame(width: 48, height: 48)
+        .frame(width: width, height: height)
         .modifier(LensGlassModifier())
     }
 }
 
-/// iOS 26+ 用官方 interactive 玻璃（系统自带放大、折射与高光），旧系统降级为半透明蓝圆。
+/// 透明液态玻璃透镜：不注入任何 tint，保留系统玻璃自身的折射与高光，呈现无色透明质感。
+/// 形状为横向椭圆（Capsule），比原来的正圆更宽、更有「水滴被按扁」的观感。
+/// iOS 26+ 用官方无色 `.regular` interactive 玻璃；旧系统降级为超薄材质 + 细白描边。
 private struct LensGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if #available(iOS 26.0, *) {
                 content.glassEffect(
-                    .regular.tint(OrbitTheme.glassSelection.opacity(0.55)).interactive(true),
-                    in: Circle()
+                    .regular.interactive(true),
+                    in: Capsule(style: .continuous)
                 )
             } else {
-                content.background(
-                    Circle().fill(OrbitTheme.glassSelection.opacity(0.82))
-                )
+                content
+                    .background(Capsule(style: .continuous).fill(.ultraThinMaterial))
+                    .overlay(
+                        Capsule(style: .continuous)
+                            .stroke(Color.white.opacity(0.65), lineWidth: 0.8)
+                    )
             }
         }
     }

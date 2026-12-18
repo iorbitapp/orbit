@@ -38,6 +38,10 @@ import com.orbit.app.core.network.ProtectRequest
 import com.orbit.app.core.network.RealNameDto
 import com.orbit.app.core.network.RealNameRequest
 import com.orbit.app.core.network.RecordsResponse
+import com.orbit.app.core.network.RelaxConfigDto
+import com.orbit.app.core.network.RelaxSessionRequest
+import com.orbit.app.core.network.RelaxSessionResponse
+import com.orbit.app.core.network.RelaxStatsDto
 import com.orbit.app.core.network.RuleEnvelope
 import com.orbit.app.core.network.SessionCreateRequest
 import com.orbit.app.core.network.SessionDto
@@ -173,6 +177,15 @@ class OrbitRepository(
 
     suspend fun insights(days: Int = 30): InsightsResponse =
         withContext(Dispatchers.IO) { api.insights(days) }
+
+    suspend fun relaxConfig(): RelaxConfigDto =
+        withContext(Dispatchers.IO) { api.relaxConfig() }
+
+    suspend fun uploadRelaxSession(body: RelaxSessionRequest): RelaxSessionResponse =
+        withContext(Dispatchers.IO) { api.uploadRelaxSession(body) }
+
+    suspend fun relaxStats(): RelaxStatsDto =
+        withContext(Dispatchers.IO) { api.relaxStats() }
 
     suspend fun paymentCatalog(): PaymentCatalogDto =
         withContext(Dispatchers.IO) { api.paymentProducts() }

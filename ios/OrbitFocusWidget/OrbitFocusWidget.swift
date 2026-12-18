@@ -65,9 +65,11 @@ struct OrbitFocusWidget: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text("预扣 \(context.state.hold) 光子 · 回到主屏不算退出")
+                    Text(context.state.phase == "away"
+                         ? "正在检测离开 · 返回 Orbit 可撤销"
+                         : "预扣 \(context.state.hold) 光子 · 回到主屏不算退出")
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(context.state.phase == "away" ? .orange : .white.opacity(0.85))
                 }
             } compactLeading: {
                 Image(systemName: "bolt.fill").foregroundStyle(.yellow)

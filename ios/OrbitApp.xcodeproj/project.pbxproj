@@ -76,6 +76,8 @@
 		CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../OrbitApp.xcconfig"; sourceTree = "<group>"; };
 		9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>"; };
 		7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLifecycleMonitor.swift; sourceTree = "<group>"; };
+		BB00000000000000000000A1 /* RelaxAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaxAudioEngine.swift; sourceTree = "<group>"; };
+		BB00000000000000000000A3 /* RelaxScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaxScreen.swift; sourceTree = "<group>"; };
 		AA0000000000000000000015 /* FocusLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLiveActivity.swift; sourceTree = "<group>"; };
 		AA0000000000000000000011 /* FocusActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusActivityAttributes.swift; sourceTree = "<group>"; };
 		AA0000000000000000000003 /* OrbitFocusWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitFocusWidget.swift; sourceTree = "<group>"; };
@@ -115,6 +117,7 @@
 				7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */,
 				AA0000000000000000000015 /* FocusLiveActivity.swift */,
 				AA0000000000000000000011 /* FocusActivityAttributes.swift */,
+				BB00000000000000000000A1 /* RelaxAudioEngine.swift */,
 			);
 			path = Platform;
 			sourceTree = "<group>";
@@ -128,6 +131,7 @@
 				9961A66AF26C8AA32D6C25C0 /* Records */,
 				1DDBB5DB45CF84E9DD1A1077 /* Settings */,
 				9873A53094BBDD2EDC8C47F1 /* Setup */,
+				BB00000000000000000000A5 /* Relax */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -217,6 +221,14 @@
 			path = Setup;
 			sourceTree = "<group>";
 		};
+		BB00000000000000000000A5 /* Relax */ = {
+			isa = PBXGroup;
+			children = (
+				BB00000000000000000000A3 /* RelaxScreen.swift */,
+			);
+			path = Relax;
+			sourceTree = "<group>";
+		};
 		435339B69C98426B300FAE14 /* Components */ = {
 			isa = PBXGroup;
 			children = (
@@ -274,6 +286,8 @@
 				E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */,
 				29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */,
 				7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */,
+				BB00000000000000000000A2 /* RelaxAudioEngine.swift in Sources */,
+				BB00000000000000000000A4 /* RelaxScreen.swift in Sources */,
 				AA0000000000000000000013 /* FocusLiveActivity.swift in Sources */,
 				AA0000000000000000000014 /* FocusActivityAttributes.swift in Sources */,
 			);
@@ -298,6 +312,8 @@
 		29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */; };
 		9F1A2B3C4D5E6F708192A3C5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */; };
 		7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */; };
+		BB00000000000000000000A2 /* RelaxAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000A1 /* RelaxAudioEngine.swift */; };
+		BB00000000000000000000A4 /* RelaxScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000A3 /* RelaxScreen.swift */; };
 		AA0000000000000000000013 /* FocusLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* FocusLiveActivity.swift */; };
 		AA0000000000000000000014 /* FocusActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* FocusActivityAttributes.swift */; };
 		AA0000000000000000000009 /* OrbitFocusWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000003 /* OrbitFocusWidget.swift */; };

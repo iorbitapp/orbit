@@ -14,6 +14,7 @@ from app.modules.appeals.ops import router as ops_router
 from app.modules.appeals.router import router as appeals_router
 from app.modules.ledger.router import router as photon_router
 from app.modules.payments.router import router as payments_router
+from app.modules.relax.router import router as relax_router
 from app.modules.records.router import router as records_router
 from app.modules.rules.router import router as rules_router
 from app.modules.rules.service import ensure_default_rule
@@ -100,4 +101,5 @@ app.include_router(sessions_router, prefix=API_PREFIX)
 app.include_router(photon_router, prefix=API_PREFIX)
 app.include_router(appeals_router, prefix=API_PREFIX)
 app.include_router(records_router, prefix=API_PREFIX)
+app.include_router(relax_router, prefix=API_PREFIX)
 app.include_router(ops_router)

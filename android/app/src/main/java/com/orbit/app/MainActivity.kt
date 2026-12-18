@@ -43,6 +43,7 @@ import com.orbit.app.feature.home.HomeScreen
 import com.orbit.app.feature.photon.PhotonScreen
 import com.orbit.app.feature.photon.RechargeScreen
 import com.orbit.app.feature.records.RecordsScreen
+import com.orbit.app.feature.relax.RelaxScreen
 import com.orbit.app.feature.result.ResultScreen
 import com.orbit.app.feature.settings.AccountScreen
 import com.orbit.app.feature.settings.ConsentGate
@@ -72,6 +73,7 @@ private object Routes {
     const val ACCOUNT = "account"
     const val SUBSCRIPTION = "subscription"
     const val RECHARGE = "recharge"
+    const val RELAX = "relax"
     fun result(sessionId: String) = "result/$sessionId"
 }
 
@@ -179,7 +181,8 @@ private fun OrbitApp(vm: OrbitViewModel = viewModel()) {
                                 },
                                 onContinue = { navController.navigate(Routes.FOCUS) },
                                 onGrantUsage = { UsageAccess.openSettings(context) },
-                                onOpenRecords = { navController.navigate(Routes.RECORDS) }
+                                onOpenRecords = { navController.navigate(Routes.RECORDS) },
+                                onOpenRelax = { navController.navigate(Routes.RELAX) }
                             )
                         }
                         composable(Routes.SETUP) {
@@ -235,6 +238,14 @@ private fun OrbitApp(vm: OrbitViewModel = viewModel()) {
                                 state = state,
                                 onRefresh = vm::refreshBalances,
                                 onRangeChange = vm::loadInsights
+                            )
+                        }
+                        composable(Routes.RELAX) {
+                            RelaxScreen(
+                                loadConfig = { vm.relaxConfig() },
+                                uploadSession = { vm.uploadRelaxSession(it) },
+                                loadStats = { vm.relaxStats() },
+                                onBack = { navController.popBackStack() }
                             )
                         }
                         composable(Routes.PHOTON) {

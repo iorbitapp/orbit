@@ -29,16 +29,17 @@ final class FocusLifecycleMonitor: ObservableObject {
     private let defaults = UserDefaults.standard
 
     private let pendingKey = "orbit_pending_leave"
+    private let countedKey = "orbit_counted_interruption_events"
     private let punishmentKey = "orbit_punishment_enabled"
     private let touchThreshold: TimeInterval = 3
     /// 回主屏宽限：这段时间内回到 App 视为「仅在后台 / 回主屏看一眼」，不计中断。
-    /// 默认 20 秒，与最初需求一致；可用 DEBUG 环境变量 ORBIT_DEBUG_HOME_GRACE 覆盖。
+    /// 默认 10 秒：兼顾「回主屏看一眼」与「切到其它 App 后尽快判定」，可用 DEBUG 环境变量 ORBIT_DEBUG_HOME_GRACE 覆盖。
     private let homeGrace: TimeInterval = {
         #if DEBUG
         if let raw = ProcessInfo.processInfo.environment["ORBIT_DEBUG_HOME_GRACE"],
            let value = Double(raw), value >= 1 { return value }
         #endif
-        return 20
+        return 10
     }()
     /// 后台轮询间隔：宽限结束尽快上报，避免长延时。
     private let backgroundReportDelayNanos: UInt64 = 1_000_000_000
@@ -183,6 +184,8 @@ final class FocusLifecycleMonitor: ObservableObject {
         interruptionCount = 0
         lastInterruptionText = nil
         leaveLocked = false
+        // 新会话重新计数：清空上一次会话的已计数事件集合。
+        defaults.removeObject(forKey: countedKey)
         if let session = store.sessions.first(where: { $0.sessionId == sessionId }) {
             FocusLiveActivity.start(session: session)
         }
@@ -311,14 +314,38 @@ final class FocusLifecycleMonitor: ObservableObject {
             return
         }
 
+        // 判定为中断：计数 / 提醒 / 灵动岛前移到判定瞬间，不依赖网络上报是否成功。
+        // 用持久化的 eventId 集合去重：同一段离开即使后台重试、服务端返回 duplicates，
+        // 也只计一次、只提醒一次，避免「次数不对」。
         let seconds = Int(duration)
+        if !isCounted(pending.eventId) {
+            markCounted(pending.eventId)
+            interruptionCount += 1
+            let text = punishmentEnabled
+                ? "检测到离开 App \(seconds) 秒，已记为中断，结算时按规则扣除"
+                : "检测到离开 App \(seconds) 秒（违规扣除已关闭，仅提示）"
+            lastInterruptionText = text
+            onInterruption?(text)
+            postInterruptionNotification()
+            FocusLiveActivity.update(
+                phase: "interrupted",
+                interruptions: interruptionCount,
+                session: session
+            )
+            #if DEBUG
+            NSLog("[Orbit] interruption counted locally count=\(interruptionCount) seconds=\(seconds)")
+            #endif
+        }
+
+        // 违规扣除关闭：本地已提醒，不上报、不记账，直接清除该段。
         guard punishmentEnabled else {
             removePending(eventId: pending.eventId)
-            lastInterruptionText = "检测到离开 App \(seconds) 秒（违规扣除已关闭，仅提示）"
-            onInterruption?(lastInterruptionText ?? "")
+            endBackgroundTask()
             return
         }
 
+        // 网络上报只负责服务端记账：成功即清除该段；失败保留 pending 供下次补报，
+        // 但计数/提醒已由上面的去重集合保证不会重复。
         let event = EventUploadDto(
             eventId: pending.eventId,
             category: "short_video",
@@ -342,17 +369,6 @@ final class FocusLifecycleMonitor: ObservableObject {
             #endif
             removePending(eventId: pending.eventId)
             endBackgroundTask()
-            guard response.accepted > 0 || response.duplicates > 0 else { return }
-            interruptionCount += 1
-            let text = "检测到离开 App \(seconds) 秒，已记为中断，结算时按规则扣除"
-            lastInterruptionText = text
-            onInterruption?(text)
-            postInterruptionNotification()
-            FocusLiveActivity.update(
-                phase: "interrupted",
-                interruptions: interruptionCount,
-                session: session
-            )
         } catch {
             #if DEBUG
             NSLog("[Orbit] flush failed: \(error)")
@@ -419,6 +435,23 @@ final class FocusLifecycleMonitor: ObservableObject {
     private func clearPending() {
         defaults.removeObject(forKey: pendingKey)
         leaveLocked = false
+    }
+
+    // MARK: - 已计数事件去重
+
+    private func countedEvents() -> Set<String> {
+        guard let arr = defaults.stringArray(forKey: countedKey) else { return [] }
+        return Set(arr)
+    }
+
+    private func isCounted(_ eventId: String) -> Bool {
+        countedEvents().contains(eventId)
+    }
+
+    private func markCounted(_ eventId: String) {
+        var set = countedEvents()
+        set.insert(eventId)
+        defaults.set(Array(set), forKey: countedKey)
     }
 
     private func iso(_ date: Date) -> String {

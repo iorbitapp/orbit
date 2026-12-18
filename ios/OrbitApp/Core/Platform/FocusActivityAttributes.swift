@@ -13,7 +13,7 @@ struct FocusActivityAttributes: ActivityAttributes {
 
         var phaseLabel: String {
             switch phase {
-            case "away": return "暂离宽限中"
+            case "away": return "离开检测中"
             case "interrupted": return "已记录中断"
             default: return "专注中"
             }

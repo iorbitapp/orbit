@@ -8,17 +8,20 @@ struct HomeScreen: View {
     let onStartFocus: () -> Void
     let onOpenFocus: () -> Void
     let onViewRecords: () -> Void
+    let onOpenRelax: () -> Void
 
     init(
         vm: OrbitViewModel,
         onStartFocus: @escaping () -> Void,
         onOpenFocus: @escaping () -> Void,
-        onViewRecords: @escaping () -> Void
+        onViewRecords: @escaping () -> Void,
+        onOpenRelax: @escaping () -> Void
     ) {
         self.vm = vm
         self.onStartFocus = onStartFocus
         self.onOpenFocus = onOpenFocus
         self.onViewRecords = onViewRecords
+        self.onOpenRelax = onOpenRelax
     }
 
     // MARK: - 日期与统计
@@ -98,6 +101,8 @@ struct HomeScreen: View {
                         PrimaryButton(text: "开启专注") {
                             onStartFocus()
                         }
+
+                        relaxEntryCard
 
                         adviceCard
 
@@ -200,6 +205,40 @@ struct HomeScreen: View {
         }
         .buttonStyle(.plain)
         .contentShape(Rectangle())
+    }
+
+    private var relaxEntryCard: some View {
+        Button { onOpenRelax() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "wind")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(OrbitTheme.mintText)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(OrbitTheme.mint.opacity(0.16)))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("呼吸放松")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.ink)
+                    Text("4-7-8、箱式呼吸 · 自然白噪声")
+                        .font(.system(size: 12))
+                        .foregroundStyle(OrbitTheme.subInk)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(OrbitTheme.subInk)
+            }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(OrbitTheme.cardFill)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(OrbitTheme.cardBorder, lineWidth: 0.8)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var adviceCard: some View {

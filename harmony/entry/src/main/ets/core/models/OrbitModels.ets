@@ -467,3 +467,56 @@ export interface SettleRequest {
 export interface AppealRequest { reason: string; note?: string; appealKey: string; }
 export interface ErrorBody { code: string; message: string; details: Record<string, Object>; }
 export interface ErrorEnvelope { error: ErrorBody; }
+
+// ===== 呼吸放松 =====
+export interface BreathPatternDto {
+  id: string; name: string; description?: string;
+  inhaleSec: number; holdSec: number; exhaleSec: number; holdAfterSec: number;
+  suggestedCycles: number;
+}
+export interface NoiseFilterDto { type: string; cutoffHz: number; q: number; }
+export interface NoiseLfoDto { freqHz: number; depth: number; }
+export interface NoiseSourceDto {
+  id: string; name: string; kind: string;
+  filter: NoiseFilterDto; lfo: NoiseLfoDto; crackle: number; defaultVolume: number;
+}
+export interface RelaxConfigDto {
+  version: string; patterns: BreathPatternDto[]; noises: NoiseSourceDto[];
+  maxMix: number; timerOptionsSec: number[]; disclaimer?: string;
+}
+export interface RelaxSessionRequest {
+  patternId: string; noiseId?: string; plannedSec: number; actualSec: number;
+  cycles: number; completed: boolean; idempotencyKey: string;
+}
+export interface RelaxSessionResponse {
+  recordId: string; created: boolean; patternId: string; actualSec: number;
+}
+export interface RelaxDayDto { date: string; sec: number; }
+export interface RelaxStatsDto {
+  totalSec: number; totalSessions: number; completedSessions: number;
+  streakDays: number; byPattern: Record<string, number>; last7Days: RelaxDayDto[];
+}
+
+export class RelaxFallback {
+  static config(): RelaxConfigDto {
+    return {
+      version: 'relax-v1',
+      patterns: [
+        { id: '478', name: '4-7-8 呼吸', description: '吸 4 · 屏 7 · 呼 8', inhaleSec: 4, holdSec: 7, exhaleSec: 8, holdAfterSec: 0, suggestedCycles: 4 },
+        { id: 'even', name: '均匀呼吸', description: '吸 4 · 呼 4', inhaleSec: 4, holdSec: 0, exhaleSec: 4, holdAfterSec: 0, suggestedCycles: 8 },
+        { id: 'box', name: '箱式呼吸', description: '吸屏呼屏各 4 秒', inhaleSec: 4, holdSec: 4, exhaleSec: 4, holdAfterSec: 4, suggestedCycles: 6 },
+        { id: 'belly', name: '腹式深呼吸', description: '吸 4 · 屏 2 · 呼 6', inhaleSec: 4, holdSec: 2, exhaleSec: 6, holdAfterSec: 0, suggestedCycles: 6 },
+        { id: 'calm', name: '舒缓呼吸', description: '吸 5 · 呼 5', inhaleSec: 5, holdSec: 0, exhaleSec: 5, holdAfterSec: 0, suggestedCycles: 6 }
+      ],
+      noises: [
+        { id: 'wind', name: '微风', kind: 'pink', filter: { type: 'lowpass', cutoffHz: 520, q: 0.7 }, lfo: { freqHz: 0.08, depth: 0.65 }, crackle: 0, defaultVolume: 0.55 },
+        { id: 'ocean', name: '海浪', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 860, q: 0.7 }, lfo: { freqHz: 0.12, depth: 0.85 }, crackle: 0, defaultVolume: 0.6 },
+        { id: 'rain', name: '细雨', kind: 'white', filter: { type: 'highpass', cutoffHz: 900, q: 0.5 }, lfo: { freqHz: 0.4, depth: 0.12 }, crackle: 3, defaultVolume: 0.5 },
+        { id: 'stream', name: '溪流', kind: 'pink', filter: { type: 'bandpass', cutoffHz: 1300, q: 0.9 }, lfo: { freqHz: 1.1, depth: 0.35 }, crackle: 0, defaultVolume: 0.5 },
+        { id: 'campfire', name: '篝火', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 420, q: 0.7 }, lfo: { freqHz: 0.15, depth: 0.3 }, crackle: 6, defaultVolume: 0.45 }
+      ],
+      maxMix: 3, timerOptionsSec: [180, 300, 600, 900],
+      disclaimer: '呼吸练习为放松辅助，不能替代医疗建议；如感不适请立即停止。'
+    };
+  }
+}

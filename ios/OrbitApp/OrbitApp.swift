@@ -37,7 +37,9 @@ struct OrbitApp: App {
     /// DEBUG 下可用 ORBIT_DEBUG_ROUTE=setup 直接打开开启专注页，便于验证计费文案。
     @State private var homePath: [Route] = {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["ORBIT_DEBUG_ROUTE"] == "setup" { return [.setup] }
+        let route = ProcessInfo.processInfo.environment["ORBIT_DEBUG_ROUTE"]
+        if route == "setup" { return [.setup] }
+        if route == "relax" { return [.relax] }
         #endif
         return []
     }()
@@ -46,13 +48,14 @@ struct OrbitApp: App {
     @State private var profilePath: [Route] = []
 
     enum Route: Hashable {
-        case setup, focus, recharge, account, subscription, result(SessionResultDto)
+        case setup, focus, recharge, account, subscription, result(SessionResultDto), relax
 
         // SessionResultDto 含非 Hashable 关联值，按 case 身份比较即可满足导航栈需求
         static func == (lhs: Route, rhs: Route) -> Bool {
             switch (lhs, rhs) {
             case (.setup, .setup), (.focus, .focus), (.recharge, .recharge),
-                 (.account, .account), (.subscription, .subscription), (.result, .result):
+                 (.account, .account), (.subscription, .subscription), (.result, .result),
+                 (.relax, .relax):
                 return true
             default:
                 return false
@@ -67,6 +70,7 @@ struct OrbitApp: App {
             case .account: hasher.combine(3)
             case .subscription: hasher.combine(4)
             case .result: hasher.combine(5)
+            case .relax: hasher.combine(6)
             }
         }
     }
@@ -115,7 +119,8 @@ struct OrbitApp: App {
                     vm: vm,
                     onStartFocus: { homePath.append(.setup) },
                     onOpenFocus: { homePath.append(.focus) },
-                    onViewRecords: { tab = "records" }
+                    onViewRecords: { tab = "records" },
+                    onOpenRelax: { homePath.append(.relax) }
                 )
             }
             .tag("home")
@@ -202,6 +207,8 @@ struct OrbitApp: App {
             SubscriptionScreen(vm: vm, onBack: { path.wrappedValue.removeLast() })
         case .result(let result):
             ResultScreen(result: result) { path.wrappedValue = [] }
+        case .relax:
+            RelaxScreen { path.wrappedValue.removeLast() }
         }
     }
 }

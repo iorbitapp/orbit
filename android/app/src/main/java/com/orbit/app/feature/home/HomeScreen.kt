@@ -43,7 +43,8 @@ fun HomeScreen(
     onStart: () -> Unit,
     onContinue: () -> Unit,
     onGrantUsage: () -> Unit,
-    onOpenRecords: () -> Unit
+    onOpenRecords: () -> Unit,
+    onOpenRelax: () -> Unit = {}
 ) {
     val today = LocalDate.now().toString()
     val todayRecord = state.records.lastOrNull { it.date == today }
@@ -125,6 +126,14 @@ fun HomeScreen(
                     )
                 }
             }
+
+            androidx.compose.material3.OutlinedButton(
+                onClick = onOpenRelax,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("呼吸放松 · 4-7-8 / 箱式呼吸 · 自然白噪声")
+            }
+            Spacer(Modifier.height(12.dp))
 
             if (active == null) {
                 GlassCard(padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {

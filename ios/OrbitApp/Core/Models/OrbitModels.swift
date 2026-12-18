@@ -591,6 +591,149 @@ struct AppealDto: Codable {
     }
 }
 
+// MARK: - 呼吸放松
+
+struct BreathPatternDto: Codable, Identifiable {
+    let id: String
+    let name: String
+    var description: String? = nil
+    let inhaleSec: Int
+    let holdSec: Int
+    let exhaleSec: Int
+    let holdAfterSec: Int
+    var suggestedCycles: Int = 4
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, description
+        case inhaleSec = "inhale_sec", holdSec = "hold_sec"
+        case exhaleSec = "exhale_sec", holdAfterSec = "hold_after_sec"
+        case suggestedCycles = "suggested_cycles"
+    }
+
+    /// 单轮总时长（秒）
+    var cycleSec: Int { inhaleSec + holdSec + exhaleSec + holdAfterSec }
+}
+
+struct NoiseFilterDto: Codable {
+    var type: String = "lowpass"
+    var cutoffHz: Double = 500
+    var q: Double = 0.7
+    enum CodingKeys: String, CodingKey {
+        case type, q
+        case cutoffHz = "cutoff_hz"
+    }
+}
+
+struct NoiseLfoDto: Codable {
+    var freqHz: Double = 0.1
+    var depth: Double = 0.5
+    enum CodingKeys: String, CodingKey {
+        case depth
+        case freqHz = "freq_hz"
+    }
+}
+
+struct NoiseSourceDto: Codable, Identifiable {
+    let id: String
+    let name: String
+    var kind: String = "pink"
+    var filter: NoiseFilterDto = NoiseFilterDto()
+    var lfo: NoiseLfoDto = NoiseLfoDto()
+    var crackle: Double = 0
+    var defaultVolume: Double = 0.5
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, kind, filter, lfo, crackle
+        case defaultVolume = "default_volume"
+    }
+}
+
+struct RelaxConfigDto: Codable {
+    var version: String = "relax-v1"
+    var patterns: [BreathPatternDto] = []
+    var noises: [NoiseSourceDto] = []
+    var maxMix: Int = 3
+    var timerOptionsSec: [Int] = [180, 300, 600, 900]
+    var disclaimer: String? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case version, patterns, noises, disclaimer
+        case maxMix = "max_mix", timerOptionsSec = "timer_options_sec"
+    }
+
+    /// 服务端未返回时的内置兜底，保证离线可用
+    static let fallback: RelaxConfigDto = {
+        var c = RelaxConfigDto()
+        c.patterns = [
+            BreathPatternDto(id: "478", name: "4-7-8 呼吸", description: "吸 4 · 屏 7 · 呼 8",
+                             inhaleSec: 4, holdSec: 7, exhaleSec: 8, holdAfterSec: 0, suggestedCycles: 4),
+            BreathPatternDto(id: "even", name: "均匀呼吸", description: "吸 4 · 呼 4",
+                             inhaleSec: 4, holdSec: 0, exhaleSec: 4, holdAfterSec: 0, suggestedCycles: 8),
+            BreathPatternDto(id: "box", name: "箱式呼吸", description: "吸屏呼屏各 4 秒",
+                             inhaleSec: 4, holdSec: 4, exhaleSec: 4, holdAfterSec: 4, suggestedCycles: 6),
+            BreathPatternDto(id: "belly", name: "腹式深呼吸", description: "吸 4 · 屏 2 · 呼 6",
+                             inhaleSec: 4, holdSec: 2, exhaleSec: 6, holdAfterSec: 0, suggestedCycles: 6),
+            BreathPatternDto(id: "calm", name: "舒缓呼吸", description: "吸 5 · 呼 5",
+                             inhaleSec: 5, holdSec: 0, exhaleSec: 5, holdAfterSec: 0, suggestedCycles: 6),
+        ]
+        c.noises = [
+            NoiseSourceDto(id: "wind", name: "微风", kind: "pink"),
+            NoiseSourceDto(id: "ocean", name: "海浪", kind: "brown"),
+            NoiseSourceDto(id: "rain", name: "细雨", kind: "white"),
+            NoiseSourceDto(id: "stream", name: "溪流", kind: "pink"),
+            NoiseSourceDto(id: "campfire", name: "篝火", kind: "brown"),
+        ]
+        return c
+    }()
+}
+
+struct RelaxSessionRequest: Codable {
+    let patternId: String
+    let noiseId: String?
+    let plannedSec: Int
+    let actualSec: Int
+    let cycles: Int
+    let completed: Bool
+    let idempotencyKey: String
+
+    enum CodingKeys: String, CodingKey {
+        case patternId = "pattern_id", noiseId = "noise_id"
+        case plannedSec = "planned_sec", actualSec = "actual_sec"
+        case cycles, completed, idempotencyKey = "idempotency_key"
+    }
+}
+
+struct RelaxSessionResponse: Codable {
+    var recordId: String = ""
+    var created: Bool = false
+    var patternId: String = ""
+    var actualSec: Int = 0
+    enum CodingKeys: String, CodingKey {
+        case created
+        case recordId = "record_id", patternId = "pattern_id", actualSec = "actual_sec"
+    }
+}
+
+struct RelaxDayDto: Codable {
+    var date: String = ""
+    var sec: Int = 0
+}
+
+struct RelaxStatsDto: Codable {
+    var totalSec: Int = 0
+    var totalSessions: Int = 0
+    var completedSessions: Int = 0
+    var streakDays: Int = 0
+    var byPattern: [String: Int] = [:]
+    var last7Days: [RelaxDayDto] = []
+
+    enum CodingKeys: String, CodingKey {
+        case totalSec = "total_sec", totalSessions = "total_sessions"
+        case completedSessions = "completed_sessions", streakDays = "streak_days"
+        case byPattern = "by_pattern", last7Days = "last_7_days"
+    }
+}
+
 struct ErrorEnvelope: Codable { let error: ErrorBody }
 struct ErrorBody: Codable {
     var code: String = "UNKNOWN"

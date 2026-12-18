@@ -21,7 +21,7 @@ Apple 官方明确（App Store 审核 + 沙箱规则）：普通 App 无法读�
 - 需要用户系统级 Screen Time 授权；
 - 只能拿到聚合统计，拿不到逐秒的前台切换事件。
 
-因此本版不接入 Screen Time，改用**计时模式 + App 生命周期检测 + LV 宽限**：iOS 无法知道「打开了哪个 App」，但用户离开本 App 时必然进入后台。进入后台先记为「暂离候选」，20 秒宽限内回到 App（典型为只回主屏、没有其它操作）会撤销，**不算退出**；超过宽限仍在后台才上报 `events:batch` 中断事件，由服务端按规则结算扣除。锁屏/息屏始终不中断。**所有账户、光子账本、支付、规则确认、结算、申诉链路完全对齐后端，只有"事件来源"不同**。宽限时长可用 DEBUG 环境变量 `ORBIT_DEBUG_HOME_GRACE=<秒>` 覆盖，便于自动化验收。
+因此本版不接入 Screen Time，改用**计时模式 + App 生命周期检测 + LV 宽限**：iOS 无法知道「打开了哪个 App」，但用户离开本 App 时必然进入后台。进入后台先记为「暂离候选」，10 秒宽限内回到 App（典型为只回主屏、没有其它操作）会撤销，**不算退出**；超过宽限仍在后台才上报 `events:batch` 中断事件，由服务端按规则结算扣除。锁屏/息屏始终不中断。**所有账户、光子账本、支付、规则确认、结算、申诉链路完全对齐后端，只有"事件来源"不同**。宽限时长可用 DEBUG 环境变量 `ORBIT_DEBUG_HOME_GRACE=<秒>` 覆盖，便于自动化验收。
 
 ## 工程结构
 
@@ -248,12 +248,12 @@ xcrun devicectl device install app \
 
 ### 支付宝风格半透明悬浮底栏（2026-12-13）
 
-- **视觉目标**：参考支付宝深色模式底栏——窄胶囊、半透明、贴底悬浮，图标/文字清晰。默认**没有常驻的圆或光晕**；按住图标时才出现半透明蓝色「水滴 / 透镜」放大效果。浅色偏白、深色偏抬升面，低透明度让下方内容隐约可见。
-- **官方 API**：iOS 26+ 用 `GlassEffectContainer` + `.glassEffect(.regular.tint(_).interactive(true), in: Capsule())` 绘制胶囊；按住时的水滴用 `WaterDropLens` + `.glassEffect(.regular.tint(glassSelection).interactive(true), in: Circle())`，由系统负责放大、折射与高光。iOS 25 及更早降级为 `.ultraThinMaterial` 胶囊 + 半透明蓝圆。不需要 `glassEffectID`（水滴是单一视图靠连续 offset 跟手，非跨视图形变）。
+- **视觉目标**：参考支付宝深色模式底栏——窄胶囊、半透明、贴底悬浮，图标/文字清晰。默认**没有常驻的圆或光晕**；按住图标时才出现**无色透明液态玻璃**「水滴 / 透镜」放大效果（不再带蓝色 tint）。浅色偏白、深色偏抬升面，低透明度让下方内容隐约可见。
+- **官方 API**：iOS 26+ 用 `GlassEffectContainer` + `.glassEffect(.regular.tint(glassBarTint).interactive(true), in: Capsule())` 绘制胶囊；按住时的水滴用 `WaterDropLens` + `.glassEffect(.regular.interactive(true), in: Capsule(style: .continuous))`（**无 tint**，系统自带透明折射与高光；形状为 72×50 横向椭圆），放大图标用主题自适应色 `glassSelectedLabel` 保证深浅色下都清晰。iOS 25 及更早降级为 `.ultraThinMaterial` 胶囊 + 超薄材质横向椭圆 + 细白描边（透明玻璃，非蓝色实心圆）。不需要 `glassEffectID`（水滴是单一视图靠连续 offset 跟手，非跨视图形变）。
 - **实现**：`TabView(selection:)` 只管页面与 selection；四个分区各自持有 `NavigationStack`。原生 tabBar 通过 `.toolbar(.hidden, for: .tabBar)` **加** `UITabBar.appearance().isHidden = true` 双重隐藏——后者必须，否则 iOS 27 会留下一个空的玻璃胶囊。自绘 `OrbitGlassTabBar` 覆盖在 ZStack 底部，`tabs.padding(.bottom, 84)` 避免内容被遮挡。
 - **图标与选中**：填充版 SF Symbols `sunrise.fill / chart.bar.fill / bolt.fill / person.crop.circle.fill`；默认选中态只把图标与文字变成 `glassSelectedLabel` 蓝色，未选中走 `glassIcon / glassLabel` 语义色，**不叠加任何实心圆**（此前常驻实心蓝圆会盖住图标、挡住底栏，已删除）。
 - **左右滑动**：`TabSwipeModifier` 挂在整屏 ZStack 而非单个 Tab 内容，因此内容区也能滑动。仅当前分区根页面响应，详情/form 页不误切；保留左边缘 28pt 给系统返回手势；阈值 60pt 且水平位移占优 1.8 倍。切换只改 selection，并加 `.sensoryFeedback(.selection)` 触觉确认。
-- **按住底栏出现「水滴」放大（支付宝式）**：`OrbitGlassTabBar` 自身有 `DragGesture(minimumDistance: 0)`，手指一按下即触发。核心原则是**图标与文字始终固定在各自位置，绝不跟手移动**；按住时只有半透明蓝色水滴 `WaterDropLens` 出现并跟着手指连续滑动。水滴是**原地放大、不做上移**：图标区 42pt 中心在 y = 21，透镜 48pt，故 `.offset(y: -3)` 让两者中心完全重合，底边 y = 45 恰好停在文字上方不遮 label（早期 `.offset(y: -20)` 上凸版本已按用户反馈移除）；容器内 26pt 白色放大图标 + 顶部高光弧，`.scale(0.65) + .opacity` 从原图标大小原地放大，底栏容器高度 84pt 与胶囊一致。水滴位置由连续量 `highlightPos` 决定；`visualIndex = highlightPos.rounded()` 决定放大哪个图标、哪个原图标隐藏、以及文字变蓝。松手时水滴过渡收回，`highlightPos` 吸附到最近整数 Tab 并一次性切换 selection。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；拖拽中禁用按钮点击，普通点击直接切换仍正常。
+- **按住底栏出现「水滴」放大（支付宝式）**：`OrbitGlassTabBar` 自身有 `DragGesture(minimumDistance: 0)`，手指一按下即触发。核心原则是**图标与文字始终固定在各自位置，绝不跟手移动**；按住时只有无色透明玻璃水滴 `WaterDropLens` 出现并跟着手指连续滑动。水滴是**横向椭圆**（72×50，`Capsule`，由早期正圆 48×48 放大拉宽而来）、**原地放大、不做上移**：图标区 42pt 中心在 y = 21，`lensOffsetY = 21 - 高度/2` 让两者中心完全重合，底边恰好停在文字上方不遮 label（早期 `.offset(y: -20)` 上凸版本已按用户反馈移除）；容器内 30pt 主题自适应色放大图标 + 顶部高光弧。滑动到两 Tab 之间时 `lensStretch` 让椭圆**横向拉伸、纵向略收**（果冻形变，中心不变、精确跟手）；放大图标用 `.contentTransition(.symbolEffect(.replace))` 平滑替换，不再瞬间跳变。出场/跟手/吸附分别为 `.spring(0.26,0.7)` / `.spring(0.10,1.0)`（抹平采样抖动又不粘手）/ `.spring(0.34,0.78)`，出场收回用非对称 spring transition；底栏容器高度 84pt 与胶囊一致。水滴位置由连续量 `highlightPos` 决定，采用**手指绝对坐标定位**而非累加位移：`pos = (value.location.x - originX) / tabWidth - 0.5`，`originX = barHorizontalPadding(16) + tabRowPadding(8)`，因此按住任意图标水滴直接落在手指所在 Tab，不会先跳回上次选中项（早期用 `dragStartPos = highlightPos` 累加位移的实现会导致"总跳到两侧"，已修复）。`visualIndex = highlightPos.rounded()` 决定放大哪个图标、哪个原图标隐藏、以及文字变蓝。松手时水滴收回，`highlightPos` 吸附到最近整数 Tab 并一次性切换 selection。底部 110pt 起点被整屏手势排除，避免同一次拖拽触发两次切换；拖拽中禁用按钮点击，普通点击直接切换仍正常。
   - DEBUG 截图钩子：`SIMCTL_CHILD_ORBIT_DEBUG_DROP=<pos>`（如 `1`、`2`、`1.5`）模拟按住态并指定水滴连续位置，用于验证默认/按住两态与跟手中间态。
 - **验证**：Xcode 27.2 / iOS 27.2 模拟器与真机 **BUILD SUCCEEDED**；默认态截图确认无遮挡圆圈、四图标清晰、选中项变蓝；`ORBIT_DEBUG_DROP=0 / 2` 截图确认水滴在图标原地放大、不上凸、文字完整可见；`=1.5` 截图确认水滴能连续停在两图标之间跟手。DEBUG 构建另可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab。
 
@@ -271,7 +271,7 @@ xcrun devicectl device install app \
   - **锁屏排除**：`protectedDataWillBecomeUnavailableNotification` 与 `UIApplication.shared.isProtectedDataAvailable` 判定为锁屏/息屏时清除离开段，不做中断，保持「息屏/锁屏不影响计时」。
   - **误触过滤**：离开不足 `touch_threshold_sec`(3s) 不上报；后台任务被提前唤醒且仍在后台时保留该段，等稍后或回前台补报。
   - **上报**：`OrbitAPI.uploadEvents` → `POST /api/v1/sessions/{id}/events:batch`，事件 `category=short_video`、`app_token=external_app_<唯一后缀>`、`source=app_lifecycle`、`confidence=0.9`，时间与 `plannedEndAt + 60s` 对齐服务端 grace 窗口；`appToken` 每次唯一是关键——服务端 `dedup_key = session + app_token + category + 60s桶`，若写死 `external_app` 会把同一分钟内的多次切走合并成一次（实测第 2 次被判 duplicate 吞掉）。`eventId` 固定保证同一段离开在后台上报 / 回前台 / 重启补报时幂等。
-  - **后台尽力上报**：进入后台时 `beginBackgroundTask` + 最多 30 次间隔 1 秒的 flush；`homeGrace` 默认 **20 秒**（回主屏宽限，与最初需求一致），宽限期内回前台撤销候选、不算中断；超过宽限仍不回来才视为切到其它 App 并上报，确认中断后发送本地通知「专注已中断」（`beginSession` 时预请求通知权限）。回前台时若已超时但候选仍在（例如后台上报失败），强制补报；专注页 `onAppear` 再兜底一次。
+  - **即时反馈 + 后台尽力上报**：进入后台瞬间灵动岛即切到 `away`（文案「离开检测中 / 正在检测离开 · 返回 Orbit 可撤销」），让用户立刻看到检测已启动。`beginBackgroundTask` + 最多 30 次间隔 1 秒的 flush；`homeGrace` 默认 **10 秒**（回主屏宽限，兼顾宽容与切其它 App 的及时判定），宽限期内回前台撤销候选、不算中断；超过宽限仍不回来才判定为中断。**判定为中断的瞬间立即本地计数 + Toast + 灵动岛 `interrupted` + 本地通知**，不依赖网络上报是否成功（网络慢也能及时提醒）；上报仅负责服务端记账。计数用持久化 `orbit_counted_interruption_events` 按 `eventId` 去重，服务端重传返回 `duplicates` 也不会重复计数/提醒（修复「次数不对」）。回前台时若已超时但候选仍在（例如后台上报失败），强制补报；专注页 `onAppear` 再兜底一次。
   - **结算联动**：`OrbitViewModel.settleActive` 先 `await focusMonitor.flush(force: true)` 再调用 settle，跳过宽限确保服务端结算时读得到事件；`protectActive` 与会话结束会清除残留段。App 启动时 `configure()` 也会补报被杀进程遗留的段。
   - **灵动岛适配**：新增 `OrbitFocusWidget` Widget 扩展（ActivityKit / Dynamic Island + 锁屏横幅）与共享模型 `FocusActivityAttributes`。`FocusLiveActivity` 在 `beginSession` 启动 Live Activity，按 `focusing / away / interrupted` 更新阶段、倒计时、预扣光子与中断次数，`endSession` 收起；点击灵动岛/横幅通过 `orbit://focus` 回到 App。模拟器可确认 `LiveActivity started`，灵动岛视觉需在真机查看。
   - **违规扣除开关**：开启专注页的「违规扣除」不再只是说明，状态写入 `orbit_punishment_enabled`；关闭时只提示中断、不上传事件。
@@ -283,8 +283,16 @@ xcrun devicectl device install app \
   - 模拟 8 秒离开：`flush uploaded accepted=1`，结算返回 `D=10` 且 `deductions` 含 `VIOLATION_DEDUCT`，首页「今日扣除」从 0 变 10。
   - 真实前后台切换（`simctl openurl` 打开 Safari → `simctl launch` 回 Orbit）：`ORBIT_DEBUG_HOME_GRACE=2` 下，1 秒内回到 App → 日志 `foreground within home grace, cancel pending`，结算 `D=0`（回主屏不算退出）；等待 7 秒再回 → 后台 `flush uploaded accepted=1`，结算 `D=10`（切到其它 App 记为中断）。
 - **锁屏处理**：锁屏 / 息屏**不算中断**。`protectedDataWillBecomeUnavailableNotification` 到达时清除全部离开候选并标记锁屏，解锁（`protectedDataDidBecomeAvailable`）只复位标记、不补报；`upload()` 中检测到 `leaveLocked` 或数据保护不可用时同样丢弃该段。因此「锁屏 → 解锁 → 仍在后台」不会产生中断事件。
-- **回主屏处理**：`homeGrace` 20 秒宽限内回到 App 一律撤销候选、不算中断；仅超过宽限仍在后台才判定为切到其它 App。
-- **边界**：无法识别具体 App 名称/使用时长（需 Family Controls 特权）；锁屏与回主屏按上述规则排除后，检测基于「离开 Orbit 的生命周期 + 20 秒宽限」；后台任务约 30 秒，长期离开靠回前台 / 结算时补报。
+- **回主屏处理**：`homeGrace` 10 秒宽限内回到 App 一律撤销候选、不算中断；仅超过宽限仍在后台才判定为切到其它 App。
+- **边界**：无法识别具体 App 名称/使用时长（需 Family Controls 特权）；锁屏与回主屏按上述规则排除后，检测基于「离开 Orbit 的生命周期 + 10 秒宽限」；后台任务约 30 秒，长期离开靠回前台 / 结算时补报。
+
+### 呼吸放松（2026-12-18）
+
+- 入口：今日页「呼吸放松」卡片 → `Route.relax` → `Features/Relax/RelaxScreen.swift`（`.navigationBarBackButtonHidden(true)` 避免与自定义返回箭头重复）。
+- 节奏引导：`BreathPatternDto` 由 `/api/v1/relax/config` 下发（吸/屏/呼/屏各阶段秒数），引导圆随阶段 `.scaleEffect` + `.easeInOut` 动画，阶段文字与倒计时同步；`RelaxConfigDto.fallback` 内置兜底，后端未部署/弱网仍可离线用。
+- 白噪声：`Core/Platform/RelaxAudioEngine.swift` 用 `AVAudioSourceNode` 逐采样合成 5 种声音（微风 pink+低通、海浪 brown+低通+强 LFO、细雨 white+高通+随机爆裂、溪流 pink+带通、篝火 brown+低通+爆裂），最多 3 路混音、逐路音量；无音频素材、离线可用。App 退到后台/结束时 `audio.stop()`。
+- 计时与上报：3/5/10/15 分钟可选；完成/结束时按 `idempotency_key` POST `/api/v1/relax/sessions`，并刷新 `/relax/stats` 统计卡片。
+- 验证：真机 + 模拟器 BUILD SUCCEEDED，`ORBIT_DEBUG_ROUTE=relax` 可直接打开该页截图。
 
 ## 已实现功能（对齐 Android）
 
@@ -296,6 +304,7 @@ xcrun devicectl device install app \
 - 记录页：统计概览 / 近 7 日趋势 / 最佳时段
 - 账户：手机号绑定 / 实名认证（测试供应商）
 - 数据持久化（UserDefaults，对齐 Android Room/DataStore 的职责）
+- 呼吸放松：5 种呼吸节奏引导 + 5 种实时合成白噪声混音 + 练习记录上报统计（今日页卡片入口）
 
 ## 未覆盖（Android 有但 iOS 本版不做）
 

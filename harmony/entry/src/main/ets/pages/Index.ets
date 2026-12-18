@@ -6,6 +6,7 @@ import { OrbitTheme } from '../ui/theme/OrbitTheme';
 import { ConsentScreen } from '../features/consent/ConsentScreen';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { RecordsScreen } from '../features/records/RecordsScreen';
+import { RelaxScreen } from '../features/relax/RelaxScreen';
 import { PhotonScreen } from '../features/photon/PhotonScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { SetupScreen } from '../features/setup/SetupScreen';
@@ -104,6 +105,10 @@ struct Index {
       NavDestination() {
         PaymentReturn({ uri: (param as PaymentParam).uri, onBack: () => { this.stack.pop(); } })
       }.hideTitleBar(true)
+    } else if (name === 'relax') {
+      NavDestination() {
+        RelaxScreen({ onBack: () => { this.stack.pop(); } })
+      }.hideTitleBar(true)
     }
   }
 
@@ -124,6 +129,7 @@ struct Index {
         onStartFocus: () => { this.stack.pushPathByName('setup', new EmptyParam()); },
         onOpenFocus: () => { this.stack.pushPathByName('focus', new EmptyParam()); },
         onViewRecords: () => { this.tab = 'records'; },
+        onOpenRelax: () => { this.stack.pushPathByName('relax', new EmptyParam()); },
         onShowResult: (result: SessionResultDto) => { this.stack.pushPathByName('result', result); }
       })
     }

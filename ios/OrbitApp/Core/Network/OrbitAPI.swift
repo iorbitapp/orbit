@@ -318,6 +318,20 @@ final class OrbitAPI {
         let _: EmptyResponse = try await request("DELETE", "api/v1/payments/cards/\(id)")
     }
 
+    // MARK: - 呼吸放松
+
+    func relaxConfig() async throws -> RelaxConfigDto {
+        try await request("GET", "api/v1/relax/config")
+    }
+
+    func uploadRelaxSession(_ body: RelaxSessionRequest) async throws -> RelaxSessionResponse {
+        try await request("POST", "api/v1/relax/sessions", body: body)
+    }
+
+    func relaxStats() async throws -> RelaxStatsDto {
+        try await request("GET", "api/v1/relax/stats")
+    }
+
     // MARK: - 健康检查
 
     func health() async throws -> String {

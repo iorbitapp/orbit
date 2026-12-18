@@ -573,6 +573,13 @@ class OrbitViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    suspend fun relaxConfig() = repository.relaxConfig()
+
+    suspend fun uploadRelaxSession(body: com.orbit.app.core.network.RelaxSessionRequest) =
+        repository.uploadRelaxSession(body)
+
+    suspend fun relaxStats() = repository.relaxStats()
+
     fun countEvents(sessionId: String, onCount: (Int) -> Unit) {
         viewModelScope.launch {
             onCount(repository.countEvents(sessionId))
