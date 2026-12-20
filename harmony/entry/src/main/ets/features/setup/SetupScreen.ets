@@ -111,18 +111,35 @@ export struct SetupScreen {
         SectionTitle('时长')
         GlassCard() {
           Row() {
-            ForEach([15, 30, 60, 90], (m: number) => {
-              Text(m.toString() + ' 分钟')
-                .fontSize(13)
-                .fontColor(this.durationMin === m ? OrbitTheme.white : OrbitTheme.indigo)
-                .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-                .backgroundColor(this.durationMin === m ? OrbitTheme.indigo : '#145B6EF5')
-                .borderRadius(20)
-                .margin({ right: 8 })
-                .onClick(() => { this.durationMin = m; })
-            }, (m: number) => m.toString())
+            Text('时长').fontSize(14).fontColor(OrbitTheme.ink)
+            Blank()
+            Text(this.durationMin.toString() + ' 分钟 · 最长 60 分钟')
+              .fontSize(12).fontColor(OrbitTheme.indigo)
           }
           .width('100%')
+
+          Slider({
+            value: this.durationMin,
+            min: 1,
+            max: 60,
+            step: 1,
+            style: SliderStyle.OutSet
+          })
+            .width('100%')
+            .onChange((value: number) => {
+              this.durationMin = Math.round(value);
+            })
+            .selectedColor(OrbitTheme.mint)
+
+          Row() {
+            Text('1 分钟').fontSize(10).fontColor(OrbitTheme.subInk)
+            Blank()
+            Text('60 分钟').fontSize(10).fontColor(OrbitTheme.subInk)
+          }
+          .width('100%')
+
+          Text('拖动横线自定义时长，预扣随分钟数实时变化')
+            .fontSize(11).fontColor(OrbitTheme.subInk)
         }
       }
       .width('100%')

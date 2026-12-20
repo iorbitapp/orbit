@@ -11,8 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.orbit.app.core.db.AppRuleEntity
 import com.orbit.app.feature.apps.AppPickerDialog
 import com.orbit.app.ui.OrbitUiState
@@ -35,6 +37,8 @@ import com.orbit.app.ui.components.OrbitBackground
 import com.orbit.app.ui.components.PrimaryButton
 import com.orbit.app.ui.components.ScreenHeader
 import com.orbit.app.ui.theme.OrbitAmber
+import com.orbit.app.ui.theme.OrbitIndigo
+import com.orbit.app.ui.theme.OrbitMint
 import com.orbit.app.ui.theme.OrbitSubInk
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.intOrNull
@@ -240,17 +244,24 @@ fun SetupScreen(
 @Composable
 private fun DurationSection(durationMin: Int, onChange: (Int) -> Unit) {
     Column {
-        Text("时长", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(15, 30, 45, 60).forEach { minutes ->
-                FilterChip(
-                    selected = durationMin == minutes,
-                    onClick = { onChange(minutes) },
-                    label = { Text("$minutes 分钟") }
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("时长", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.weight(1f))
+            Text("$durationMin 分钟 · 最长 60 分钟", fontSize = 12.sp, color = OrbitIndigo)
         }
+        Spacer(Modifier.height(8.dp))
+        Slider(
+            value = durationMin.toFloat(),
+            onValueChange = { onChange(it.roundToInt().coerceIn(1, 60)) },
+            valueRange = 1f..60f,
+            steps = 58,
+            colors = SliderDefaults.colors(thumbColor = OrbitMint, activeTrackColor = OrbitMint)
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("1 分钟", fontSize = 10.sp, color = OrbitSubInk)
+            Text("60 分钟", fontSize = 10.sp, color = OrbitSubInk)
+        }
+        Text("拖动横线自定义时长，预扣随分钟数实时变化", fontSize = 11.sp, color = OrbitSubInk)
     }
 }
 
