@@ -295,14 +295,16 @@ xcrun devicectl device install app \
 - 阶段反馈：吸气/屏息/呼气/呼后屏息各有独立合成 PCM 提示音（420→660 / 260→240 / 620→330 / 320→300 Hz）与 `UIImpactFeedbackGenerator` 触感；`AVAudioSession` 显式 `.playback + .mixWithOthers`，避免静音键吞掉白噪声。
 - 验证：真机 + 模拟器 BUILD SUCCEEDED，`ORBIT_DEBUG_ROUTE=relax` 可直接打开该页截图。
 
-### 液态玻璃底栏（iOS 27 官方 API 优化，2026-12-18）
+### 液态玻璃底栏 —— 按官方指导定稿（2026-12-18 ~ 12-20）
 
-- **事实**：iOS 27 SDK **没有新增玻璃 API**，`Glass` / `glassEffect` / `GlassEffectContainer` 自 26.0 起未变；但用 27 SDK 编译时材质自动精修（更多扩散、更暗边缘、更亮镜面高光），且系统「Liquid Glass 外观」滑块自动作用于标准玻璃，`UIDesignRequiresCompatibility` 被忽略。iOS 27 新增的是 chrome 类 API（`toolbarMinimizationBehavior`、`visibilityPriority`、`ToolbarOverflowMenu`、`TabRole.prominent` 等），自绘悬浮底栏用不上。
-- **修复根因**：此前 `GlassEffectContainer` 只包住 tab 行，胶囊玻璃施加在容器之外，官方的融合与形变能力完全没生效。现把容器提到最外层，包住「胶囊玻璃 + 水滴玻璃」两块 `glassEffect`，并用共享 `@Namespace` 的 `glassEffectID` + `glassEffectTransition(.matchedGeometry)` 让水滴出现/收回由系统玻璃形变接管（替换手写 scale 过渡）。
-- **适配 27 材质**：iOS 27 上去掉自绘胶囊描边与自绘顶部高光弧，把边缘/镜面高光交还系统精修材质；容器 spacing 由 12 收紧到 6，让两块玻璃靠近时按官方融合距离轻微流动。26 及更早保留原有外观（超薄材质降级逻辑不变）。
-- **未启用 `glassEffectUnion`**：它会把多个玻璃几何并成单一形状且要求相同 variant；胶囊带 tint、水滴无色，合并后横向椭圆轮廓会消失，与既有交互约定冲突。
-- **交互约定不变**：默认态无常驻圆/光晕；按住按手指绝对位置定位（`pos = (location.x - originX)/tabWidth - 0.5`），水滴原地放大不上移、无色透明横向椭圆（72×50），松手吸附 + 弹簧。
-- **验证**：iOS 27.2 模拟器与真机「青苹果」均 BUILD SUCCEEDED，真机已安装启动；`SIMCTL_CHILD_ORBIT_DEBUG_DROP=1/3` 截图确认水滴定位在 index 1/3、不跳两侧，浅色与深色模式下均无蓝色填充、文字不被遮挡。
+- **结论（现行方案，取代下方旧「水滴」描述）**：按 Apple《Applying Liquid Glass to custom views》/ WWDC25 session 323 / Apple DTS 官方答复重写。**选中项常驻一块官方交互式玻璃胶囊**——DTS 明确 "the selected capsule is the system-standard visual indicator for the active tab"；点击由 `.interactive(true)` 给出系统液态反应（缩放/摆动/闪烁 + 手指下的光），按住放大，tab 间移动由 `glassEffectID` + `matchedGeometry` 做官方玻璃形变。之前"默认无常驻圆、仅按住才出现水滴"是自绘模拟，不符合官方指导，已废弃。
+- **iOS 27 事实**：SDK **没有新增玻璃 API**，`Glass` / `glassEffect` / `GlassEffectContainer` 自 26.0 未变；27 SDK 编译时材质自动精修（更多扩散、更暗边缘、更亮镜面高光），系统「Liquid Glass 外观」滑块自动作用于标准玻璃。27 新增的 chrome 类 API（`toolbarMinimizationBehavior`、`TabRole.prominent` 等）自绘悬浮底栏用不上。
+- **结构（官方 GlassEffectContainer）**：最外层 `GlassEffectContainer(spacing: 10)` 里**并列**两块玻璃——常驻底栏胶囊 `.regular`（`glassEffectID("orbit.tabbar.capsule")`）与选中胶囊 `.regular.interactive(true)`（`glassEffectID("orbit.tabbar.lens")` + `glassEffectTransition(.matchedGeometry)`，Reduce Motion 用 `.identity`）。选中胶囊是**真正接收触摸的 Button**，不再 `allowsHitTesting(false)`；`glassEffect` 放在所有影响外观/布局的 modifier 之后（官方顺序要求，它会捕获 content 送容器渲染）。
+- **不自绘光学**：折射色散、暗边缘、镜面高光、手指下的光全部由系统材质绘制，代码零自绘描边/渐变/高光弧（"glass can't sample glass"，玻璃叠玻璃被官方禁止）。tab 内容只是普通 Button，不额外叠玻璃（早期把透镜塞进胶囊 content 被捕获裁剪 → 下溢不对称，已修）。
+- **未启用 `glassEffectUnion`**：它会把多个玻璃几何并成单一形状、抹掉单个 tab 被按下时的透镜，与官方选中胶囊形态冲突。
+- **交互**：胶囊静止尺寸 = 底栏胶囊高（`lensBaseHeight=52`、宽约 tab 宽 1.10 倍）；按住以中心为锚点放大 `lensHeldScale=1.16`，与底栏胶囊同心 → 上下对称溢出（修复"只在上面出来一点"的不对称）；图标与文字一起原地放大、不上移。手指绝对定位 `pos = (location.x - barHorizontalPadding)/tabWidth - 0.5`，滑到哪跟到哪、不跳两侧；两 tab 间 `lensStretch` 横向拉伸；松手吸附最近 Tab 并切换 selection。点击图标直接切换。
+- **DEBUG 钩子**：`SIMCTL_CHILD_ORBIT_DEBUG_DROP=<pos>`（如 `1`/`3`）注入按住态并指定位置，用于截图验证；DEBUG 另可用 `SIMCTL_CHILD_ORBIT_DEBUG_TAB=records|photon|home` 预选 tab。
+- **验证**：iOS 27.2 模拟器与真机「青苹果」（iOS 27.4，**Liquid Glass 滑块 0%**）均 BUILD SUCCEEDED，真机已安装启动；真机截图确认静止态选中胶囊常驻、按住态胶囊放大跟手并在 tab 间液态移动、上下对称、无色透明（跟随系统滑块）、文字不遮挡。
 
 ## 已实现功能（对齐 Android）
 

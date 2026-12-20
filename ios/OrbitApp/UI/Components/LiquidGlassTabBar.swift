@@ -21,106 +21,167 @@ extension LiquidGlassTab {
     }
 }
 
-/// 支付宝风格悬浮胶囊底栏 + 官方 Liquid Glass 形变（iOS 26/27）。
+/// 悬浮胶囊底栏，按 Apple《Applying Liquid Glass to custom views》实现。
 ///
-/// 交互约定（与支付宝参考一致，历次反馈形成，不可回退）：
-/// - **默认态**：没有常驻的圆/光晕，四个图标与文字固定在各自位置；选中项只把图标与文字变蓝。
-/// - **按住态**：`glassEffect(.regular.interactive(true))` 生成无色透明液态玻璃「横向椭圆」透镜，
-///   中心与被按住图标中心重合，图标原地放大、不上移；手滑到哪儿水滴跟到哪儿。
-///   滑动到两 Tab 之间时椭圆横向拉伸、纵向略收（果冻形变），图标平滑替换，按下/吸附均为弹簧动画。
-/// - 松手时水滴收回，并吸附到最近的 Tab 切换页面；点击图标直接切换。
+/// 结构（官方「Combine multiple views with Liquid Glass containers」+「Morph during transitions」）：
+/// 一个 `GlassEffectContainer` 里**并列**放两块玻璃：常驻的胶囊玻璃、按住时才插入的透镜玻璃。
+/// 两者由容器统一渲染、互不裁剪，因此透镜可以上下对称溢出胶囊；透镜通过
+/// `glassEffectID` + `glassEffectTransition(.matchedGeometry)` 由系统做官方玻璃形变。
+/// 折射色散、暗边缘、镜面高光、手指下的光全部由系统材质绘制，不自绘任何描边/渐变/高光。
 ///
-/// iOS 27 说明：27 SDK **没有新增玻璃 API**（Glass / glassEffect / GlassEffectContainer 自 26.0 未变），
-/// 但编译时材质自动精修（更多扩散、更暗边缘、更亮镜面高光），并自动跟随系统「Liquid Glass 外观」滑块。
-/// 因此这里的优化是把官方 API 用对：
-/// 1. `GlassEffectContainer` 提到最外层，让**胶囊玻璃与水滴玻璃处于同一渲染组**（此前只包住 tab 行，
-///    胶囊在容器外，官方融合/形变完全没生效）；
-/// 2. 用 `glassEffectID` + `glassEffectTransition(.matchedGeometry)`，让水滴出现/收回由系统玻璃
-///    形变接管，替代手写 scale 过渡；
-/// 3. iOS 27 移除自绘描边与自绘高光弧，把边缘与镜面高光交还给系统精修后的材质；
-/// 4. iOS 27 收紧容器 spacing，让两块玻璃靠近时按官方融合距离轻微「流动」。
-/// 注：`glassEffectUnion` 会把多个玻璃几何并成单一形状，且要求相同 shape 与相同 variant；
-/// 胶囊带 tint、水滴无色，合并后水滴轮廓会消失，故不启用。
+/// 遵循的官方指导（逐条对应，勿回退）：
+/// 1. `.interactive(_:)` "applies the same responsive and fluid reactions that glass
+///    provides to standard buttons" —— 透镜是**真正接收触摸的 Button**，按压液态效果由系统给出；
+///    `.glassEffect` 放在所有影响外观/布局的 modifier **之后**（它会捕获 content 送到容器渲染）。
+/// 2. "do not add another glass background behind them" / "Should I stack glass on glass? No." ——
+///    胶囊与透镜是容器里并列的两块玻璃，tab 内容只是普通 Button，不额外叠玻璃。
+/// 3. `glassEffectID` + `glassEffectTransition(.matchedGeometry)` 协调容器内玻璃形变；
+///    Reduce Motion 用 `.identity`。容器 `spacing` 控制两块玻璃靠近时的官方融合距离。
+/// 4. iOS 27：材质自动精修（更强扩散、更暗边缘、更亮镜面高光），自定义 `.glassEffect`
+///    同样跟随系统「Liquid Glass 外观」滑块；不加 tint，保持无色透明玻璃。
+/// 注：不使用 `glassEffectUnion` —— 它把多个几何并成单一形状，会抹掉单个 tab 被按下时的透镜。
+///
+/// 交互约定（历次反馈形成，不可回退）：
+/// - **选中胶囊（常驻）**：Apple DTS 明确 "the selected capsule is the system-standard
+///   visual indicator for the active tab"。选中项上常驻一块官方交互式玻璃胶囊，
+///   内含放大版的图标与文字；其余三项图标文字保持原位、灰色。
+/// - **点击**：胶囊是真实 Button + `.interactive(true)`，由系统给出缩放/摆动/闪烁的液态反应；
+///   在 `GlassEffectContainer` 里用 `glassEffectID` + `matchedGeometry` 在 tab 间液态移动。
+/// - **按住放大**：胶囊以中心为锚点放大，与底栏胶囊同心、上下对称溢出，图标文字一起原地放大不上移。
+/// - **拖动**：手指绝对定位，滑到哪儿胶囊跟到哪儿，不做累加位移，不跳两侧。
+/// - **松手**：吸附到最近的 Tab 切换页面；点击图标直接切换。
 struct OrbitGlassTabBar: View {
     @Binding var selection: String
     let tabs: [LiquidGlassTab]
 
-    /// 水滴的连续位置（0 .. count-1），与手指连续移动。
     @State private var highlightPos: CGFloat = 0
     @State private var isDragging = false
 
-    /// 官方玻璃形变命名空间：胶囊与水滴共享，配合 glassEffectID / glassEffectTransition。
     @Namespace private var glassNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// 手势视图左边缘到 tab 行 HStack 左边缘的距离：外层胶囊 padding 16 + tabRow padding 8。
-    /// 拖拽定位用它把手指坐标换算成 tab 连续序号，必须与下面两处 padding 保持一致。
     private let barHorizontalPadding: CGFloat = 16
-    private let tabRowPadding: CGFloat = 8
+    private let bottomPadding: CGFloat = 8
+    private let glassHeight: CGFloat = 52
+    /// 底栏容器总高：玻璃体 52 + 贴底 8 + 顶部留白 8。
+    private var containerHeight: CGFloat { glassHeight + bottomPadding + 8 }
+
+    /// 选中胶囊的静止尺寸与底栏胶囊等高；按住时整体放大 1.16 倍，
+    /// 高度变为胶囊的 1.16 倍（上下各溢出约 4pt）、宽度约为 tab 宽的 1.28 倍，
+    /// 与参考图的溢出比例一致。以中心为锚点 → 上下对称。
+    private let lensBaseHeight: CGFloat = 52
+    private func lensBaseWidth(_ tabWidth: CGFloat) -> CGFloat { min(tabWidth * 1.10, 102) }
+    private let lensHeldScale: CGFloat = 1.16
+    /// 胶囊中心（容器内坐标），选中胶囊与它同心 → 放大后上下对称溢出。
+    private var barCenterY: CGFloat { containerHeight - bottomPadding - glassHeight / 2 }
+
+    /// 容器融合距离：让透镜靠近胶囊时有官方液态流动，又不至于吞掉透镜轮廓。
+    private let glassSpacing: CGFloat = 10
 
     private var currentIndex: Int {
         tabs.firstIndex { $0.route == selection } ?? 0
     }
 
-    /// 水滴当前覆盖的 tab 序号，决定放大哪个图标、以及图标/文字颜色。
     private var visualIndex: Int {
         min(max(Int(highlightPos.rounded()), 0), tabs.count - 1)
     }
 
-    /// 横向椭圆透镜尺寸：比原来的 48×48 正圆更宽、略高，形成放大的横向玻璃椭圆。
-    private let lensWidth: CGFloat = 72
-    private let lensHeight: CGFloat = 50
-    /// 图标区高 42，中心 y = 21；透镜左上角 y = 21 - 高度/2，两者中心重合、不遮挡文字。
-    private var lensOffsetY: CGFloat { 21 - lensHeight / 2 }
-
-    /// 手指滑到两个 Tab 之间时椭圆被轻微横向拉伸，模拟水滴被「拉扯」的果冻形变，
-    /// 离中心越远拉伸越明显；即时计算、不引入延迟，保持精确跟手。
-    private var lensStretch: CGFloat {
-        let d = highlightPos - highlightPos.rounded()   // [-0.5, 0.5]
-        return min(abs(d) * 0.26, 0.14)
-    }
-
-    /// 用 iOS 27 SDK 编译时玻璃材质自动精修；此开关只影响「是否让系统材质自己画边缘/高光」，
-    /// 不引入任何 27 专属 API（27 没有新增玻璃 API），低版本仍走 26 的原有外观。
-    private var refinedGlass: Bool {
-        if #available(iOS 27.0, *) { return true }
-        return false
-    }
-
-    /// GlassEffectContainer 的融合距离：27 上收紧，让水滴靠近胶囊时有轻微液态流动；
-    /// 26 保持原值，避免改变已调好的观感。
-    private var glassSpacing: CGFloat { refinedGlass ? 6 : 12 }
-
     var body: some View {
         GeometryReader { proxy in
-            // tabRow 内部平分为 count 份：外层左右 16 + 内层左右 8 共 48
-            let tabWidth = max(1, (proxy.size.width - 48) / CGFloat(tabs.count))
+            let tabWidth = max(1, (proxy.size.width - 2 * barHorizontalPadding) / CGFloat(tabs.count))
 
-            // 关键：容器必须包住「胶囊玻璃 + 水滴玻璃」两块 glassEffect，
-            // 系统才能在同一渲染组里做融合与形变；此前容器只包 tabRow，胶囊在容器外。
             glassContainer {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    barContent(tabWidth: tabWidth)
-                        .modifier(GlassCapsuleModifier(namespace: glassNamespace))
-                        // iOS 27 的精修材质自带更暗边缘与更亮镜面高光，自绘描边会与之打架
-                        .overlay {
-                            if !refinedGlass {
-                                Capsule(style: .continuous)
-                                    .stroke(OrbitTheme.glassBarStroke, lineWidth: 0.8)
-                            }
-                        }
+                ZStack(alignment: .bottom) {
+                    // 1) 常驻胶囊玻璃：官方 .regular，不加 tint，跟随系统 Liquid Glass 外观滑块
+                    Color.clear
+                        .frame(height: glassHeight)
+                        .modifier(BarGlassModifier(namespace: glassNamespace))
                         .padding(.horizontal, barHorizontalPadding)
-                        .padding(.bottom, 8)
-                        .simultaneousGesture(dragGesture(tabWidth: tabWidth))
+                        .padding(.bottom, bottomPadding)
+
+                    // 2) tab 内容只是普通 Button，不叠玻璃（官方「不要玻璃叠玻璃」）
+                    HStack(spacing: 0) {
+                        ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
+                            Button {
+                                select(index)
+                            } label: {
+                                VStack(spacing: 3) {
+                                    Image(systemName: tab.systemImage)
+                                        .font(.system(size: 19, weight: .semibold))
+                                        .foregroundStyle(
+                                            index == visualIndex
+                                                ? OrbitTheme.glassSelectedLabel
+                                                : OrbitTheme.glassIcon
+                                        )
+                                        .frame(height: 24)
+                                    Text(tab.label)
+                                        .font(.system(size: 10, weight: index == visualIndex ? .semibold : .regular))
+                                        .foregroundStyle(
+                                            index == visualIndex
+                                                ? OrbitTheme.glassSelectedLabel
+                                                : OrbitTheme.glassLabel
+                                        )
+                                }
+                                .frame(maxWidth: .infinity, minHeight: glassHeight)
+                                .contentShape(Rectangle())
+                                // 被选中胶囊覆盖的图标与文字一起隐藏，由胶囊内的放大版取代
+                                .opacity(index == visualIndex ? 0 : 1)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(tab.label)
+                            .accessibilityIdentifier("tab.\(tab.route)")
+                        }
+                    }
+                    .frame(height: glassHeight)
+                    .padding(.horizontal, barHorizontalPadding)
+                    .padding(.bottom, bottomPadding)
+
+                    // 3) 选中胶囊：容器的第二块玻璃，与底栏胶囊并列（不是胶囊 content，
+                    //    因此不会被 glassEffect 捕获/裁剪，放大后上下可对称溢出）。
+                    //    常驻、真实 Button + interactive → 系统提供点击液态反应；
+                    //    位置随 highlightPos 在 withAnimation 中变化 → 官方 matchedGeometry 形变移动。
+                    let w = lensBaseWidth(tabWidth)
+                    Button {
+                        select(visualIndex)
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: tabs[visualIndex].systemImage)
+                                .font(.system(size: 21, weight: .bold))
+                                .frame(height: 25)
+                                .contentTransition(.symbolEffect(.replace, options: .speed(2)))
+                            Text(tabs[visualIndex].label)
+                                .font(.system(size: 11, weight: .semibold))
+                                .contentTransition(.opacity)
+                        }
+                        .foregroundStyle(OrbitTheme.glassSelectedLabel)
+                        .frame(width: w, height: lensBaseHeight)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    // 布局/外观 modifier 在前，glassEffect 在后（官方要求顺序）
+                    .position(
+                        x: barHorizontalPadding + (highlightPos + 0.5) * tabWidth,
+                        y: barCenterY
+                    )
+                    .scaleEffect(
+                        x: (isDragging ? lensHeldScale : 1) + lensStretch,
+                        y: (isDragging ? lensHeldScale : 1) - lensStretch * 0.45,
+                        anchor: .center
+                    )
+                    .animation(.spring(response: 0.32, dampingFraction: 0.82), value: isDragging)
+                    .modifier(LensGlassModifier(
+                        namespace: glassNamespace,
+                        reduceMotion: reduceMotion
+                    ))
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .simultaneousGesture(dragGesture(tabWidth: tabWidth))
             }
         }
-        // 与悬浮胶囊高度一致（内容 ~57 + 上下 16 + 贴底 8），不留多余空白，
-        // 避免透明区域挡住上方内容点击
-        .frame(height: 84)
+        .frame(height: containerHeight)
         .onAppear {
             #if DEBUG
-            // 自动化截图：ORBIT_DEBUG_DROP=<pos> 模拟按住态并指定水滴位置
+            // 自动化截图：ORBIT_DEBUG_DROP=<pos> 模拟按住态并指定手指位置
             if let drop = ProcessInfo.processInfo.environment["ORBIT_DEBUG_DROP"] {
                 highlightPos = CGFloat(Double(drop) ?? 2)
                 isDragging = true
@@ -137,7 +198,21 @@ struct OrbitGlassTabBar: View {
         }
     }
 
-    /// iOS 26+ 才存在 GlassEffectContainer；旧系统直接返回内容，由各 Modifier 降级为超薄材质。
+    /// 滑到两 Tab 之间时轻微横向拉伸，模拟官方玻璃被拉扯的液态形变；中心不变，仍精确跟手。
+    private var lensStretch: CGFloat {
+        let d = highlightPos - highlightPos.rounded()
+        return min(abs(d) * 0.16, 0.09)
+    }
+
+    private func select(_ index: Int) {
+        guard tabs.indices.contains(index) else { return }
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+            selection = tabs[index].route
+            highlightPos = CGFloat(index)
+        }
+    }
+
+    /// iOS 26+ 才有 GlassEffectContainer；旧系统由各 Modifier 降级为超薄材质。
     @ViewBuilder
     private func glassContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         if #available(iOS 26.0, *) {
@@ -148,28 +223,22 @@ struct OrbitGlassTabBar: View {
     }
 
     private func dragGesture(tabWidth: CGFloat) -> some Gesture {
-        // minimumDistance 0：手指一按下就出现水滴，符合「按住图标时出现」
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if !isDragging {
-                    // 按下瞬间：弹性出场，quick 但有回弹质感
                     withAnimation(.spring(response: 0.26, dampingFraction: 0.7)) {
                         isDragging = true
                     }
                 }
-                // 直接按「手指当前位置」定位水滴，而不是以当前选中项为起点累加位移：
-                // 后者会让按住任意图标时水滴先跳回上次选中的那一格（常在两端），
-                // 这正是「按不住、总跳到两侧」的根因。
-                let originX = barHorizontalPadding + tabRowPadding
-                let pos = (value.location.x - originX) / tabWidth - 0.5
-                // 跟手位置用极短 spring 抹平手势采样的抖动，阻尼高所以不粘手
+                // 绝对定位：直接按手指所在 tab 计算，不以选中项为起点累加，
+                // 避免按住任意图标时透镜先跳回上次选中的那一格（常在两端）。
+                let pos = (value.location.x - barHorizontalPadding) / tabWidth - 0.5
                 withAnimation(.spring(response: 0.10, dampingFraction: 1.0)) {
                     highlightPos = min(max(pos, 0), CGFloat(tabs.count - 1))
                 }
             }
             .onEnded { _ in
                 let target = Int(highlightPos.rounded())
-                // 松手吸附：弹簧回位 + 水滴收回，带轻微回弹
                 withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
                     isDragging = false
                     highlightPos = CGFloat(target)
@@ -180,96 +249,18 @@ struct OrbitGlassTabBar: View {
                 }
             }
     }
-
-    @ViewBuilder
-    private func barContent(tabWidth: CGFloat) -> some View {
-        tabRow(tabWidth: tabWidth)
-    }
-
-    @ViewBuilder
-    private func tabRow(tabWidth: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
-                    Button {
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
-                            selection = tab.route
-                            highlightPos = CGFloat(index)
-                        }
-                    } label: {
-                        VStack(spacing: 3) {
-                            Image(systemName: tab.systemImage)
-                                .font(.system(size: 19, weight: .semibold))
-                                .foregroundStyle(
-                                    index == visualIndex
-                                        ? OrbitTheme.glassSelectedLabel
-                                        : OrbitTheme.glassIcon
-                                )
-                                .frame(width: 42, height: 42)
-                                // 按住时被覆盖的原图标隐藏，由水滴内的放大图标取代
-                                .opacity(isDragging && index == visualIndex ? 0 : 1)
-                            Text(tab.label)
-                                .font(.system(size: 10, weight: index == visualIndex ? .semibold : .regular))
-                                .foregroundStyle(
-                                    index == visualIndex
-                                        ? OrbitTheme.glassSelectedLabel
-                                        : OrbitTheme.glassLabel
-                                )
-                        }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .allowsHitTesting(!isDragging)
-                    .accessibilityLabel(tab.label)
-                    .accessibilityIdentifier("tab.\(tab.route)")
-                }
-            }
-
-            // 按住时才出现的横向椭圆玻璃透镜：只在原地放大，不做上移。
-            // 透镜中心与图标中心重合；滑动到两 Tab 之间时横向拉伸、纵向略收，模拟果冻形变。
-            if isDragging {
-                WaterDropLens(
-                    systemImage: tabs[visualIndex].systemImage,
-                    width: lensWidth,
-                    height: lensHeight,
-                    namespace: glassNamespace,
-                    refined: refinedGlass
-                )
-                    .offset(
-                        x: (highlightPos + 0.5) * tabWidth - lensWidth / 2,
-                        y: lensOffsetY
-                    )
-                    // 果冻形变：横向拉长、纵向略收，中心不变所以仍精确跟手
-                    .scaleEffect(
-                        x: 1 + lensStretch,
-                        y: 1 - lensStretch * 0.45,
-                        anchor: .center
-                    )
-                    // 玻璃本体的插入/移除交给 glassEffectTransition(.matchedGeometry) 做官方形变，
-                    // 这里只让内部图标淡入淡出，不再手写 scale 过渡覆盖系统玻璃动画。
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
-            }
-        }
-        .padding(.horizontal, tabRowPadding)
-        .padding(.vertical, 8)
-    }
 }
 
-/// 把任意内容包成官方玻璃胶囊；旧系统降级为超薄材质。
-private struct GlassCapsuleModifier: ViewModifier {
+/// 常驻胶囊玻璃：官方无色 `.regular`，不加 tint；
+/// `glassEffectID` 给透镜的 matchedGeometry 形变提供锚点。旧系统降级为超薄材质。
+private struct BarGlassModifier: ViewModifier {
     let namespace: Namespace.ID
 
     func body(content: Content) -> some View {
         Group {
             if #available(iOS 26.0, *) {
                 content
-                    .glassEffect(
-                        .regular.tint(OrbitTheme.glassBarTint).interactive(true),
-                        in: Capsule(style: .continuous)
-                    )
-                    // 稳定身份：胶囊常驻，主要用于让水滴的 matchedGeometry 形变有明确锚点
+                    .glassEffect(.regular, in: Capsule(style: .continuous))
                     .glassEffectID("orbit.tabbar.capsule", in: namespace)
             } else {
                 content.background(.ultraThinMaterial, in: Capsule(style: .continuous))
@@ -278,43 +269,13 @@ private struct GlassCapsuleModifier: ViewModifier {
     }
 }
 
-/// 按住图标时出现的「水滴 / 透镜」：无色透明液态玻璃圆，内含放大图标。
-/// iOS 27 精修材质自带镜面高光，不再叠自绘白色高光弧。
-private struct WaterDropLens: View {
-    let systemImage: String
-    let width: CGFloat
-    let height: CGFloat
-    let namespace: Namespace.ID
-    let refined: Bool
-
-    var body: some View {
-        ZStack {
-            Image(systemName: systemImage)
-                .font(.system(size: 30, weight: .bold))
-                // 透明玻璃无底色，图标用主题自适应高级色，深浅色模式下都清晰
-                .foregroundStyle(OrbitTheme.glassSelectedLabel)
-                // 滑到相邻 Tab 时图标平滑替换，而不是瞬间跳变
-                .contentTransition(.symbolEffect(.replace, options: .speed(2)))
-            if !refined {
-                // 旧系统/26 保留原有的自绘顶部高光弧；27 交给系统精修材质
-                Ellipse()
-                    .fill(Color.white.opacity(0.45))
-                    .frame(width: 34, height: 12)
-                    .offset(y: -16)
-                    .blur(radius: 3)
-            }
-        }
-        .frame(width: width, height: height)
-        .modifier(LensGlassModifier(namespace: namespace))
-    }
-}
-
-/// 透明液态玻璃透镜：不注入任何 tint，保留系统玻璃自身的折射与高光，呈现无色透明质感。
-/// 形状为横向椭圆（Capsule），比原来的正圆更宽、更有「水滴被按扁」的观感。
-/// iOS 26+ 用官方无色 `.regular` interactive 玻璃 + glassEffectID/matchedGeometry 形变；
-/// 旧系统降级为超薄材质 + 细白描边。
+/// 交互式透镜玻璃：官方无色 `.regular.interactive(true)`，加在真实 Button 上，
+/// 由系统提供 press response、touch-illumination、折射色散与镜面高光。
+/// `glassEffectID` + `glassEffectTransition(.matchedGeometry)` 让透镜从容器里
+/// 由系统玻璃形变驱动，而非手写缩放动画。
 private struct LensGlassModifier: ViewModifier {
     let namespace: Namespace.ID
+    let reduceMotion: Bool
 
     func body(content: Content) -> some View {
         Group {
@@ -324,11 +285,11 @@ private struct LensGlassModifier: ViewModifier {
                         .regular.interactive(true),
                         in: Capsule(style: .continuous)
                     )
-                    .glassEffectID("orbit.tabbar.drop", in: namespace)
-                    .glassEffectTransition(.matchedGeometry)
+                    .glassEffectID("orbit.tabbar.lens", in: namespace)
+                    .glassEffectTransition(reduceMotion ? .identity : .matchedGeometry)
             } else {
                 content
-                    .background(Capsule(style: .continuous).fill(.ultraThinMaterial))
+                    .background(.ultraThinMaterial, in: Capsule(style: .continuous))
                     .overlay(
                         Capsule(style: .continuous)
                             .stroke(Color.white.opacity(0.65), lineWidth: 0.8)
