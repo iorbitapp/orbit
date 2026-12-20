@@ -30,6 +30,8 @@ extension LiquidGlassTab {
 /// 折射色散、暗边缘、镜面高光、手指下的光全部由系统材质绘制，不自绘任何描边/渐变/高光。
 ///
 /// 遵循的官方指导（逐条对应，勿回退）：
+/// 0. 常驻底栏胶囊用官方 `.clear` 变体——比 `.regular` 更透、磨砂底更弱，接近纯透明玻璃；
+///    选中胶囊仍用 `.regular.interactive(true)` 保留液态按压反应与可见的选中指示。
 /// 1. `.interactive(_:)` "applies the same responsive and fluid reactions that glass
 ///    provides to standard buttons" —— 透镜是**真正接收触摸的 Button**，按压液态效果由系统给出；
 ///    `.glassEffect` 放在所有影响外观/布局的 modifier **之后**（它会捕获 content 送到容器渲染）。
@@ -92,7 +94,7 @@ struct OrbitGlassTabBar: View {
 
             glassContainer {
                 ZStack(alignment: .bottom) {
-                    // 1) 常驻胶囊玻璃：官方 .regular，不加 tint，跟随系统 Liquid Glass 外观滑块
+                    // 1) 常驻胶囊玻璃：官方 .clear 透明玻璃，不加 tint，跟随系统 Liquid Glass 外观滑块
                     Color.clear
                         .frame(height: glassHeight)
                         .modifier(BarGlassModifier(namespace: glassNamespace))
@@ -251,8 +253,8 @@ struct OrbitGlassTabBar: View {
     }
 }
 
-/// 常驻胶囊玻璃：官方无色 `.regular`，不加 tint；
-/// `glassEffectID` 给透镜的 matchedGeometry 形变提供锚点。旧系统降级为超薄材质。
+/// 常驻胶囊玻璃：官方无色 `.clear`（比 `.regular` 更透、磨砂底更弱，接近纯透明玻璃），
+/// 不加 tint；`glassEffectID` 给透镜的 matchedGeometry 形变提供锚点。旧系统降级为超薄材质。
 private struct BarGlassModifier: ViewModifier {
     let namespace: Namespace.ID
 
@@ -260,7 +262,7 @@ private struct BarGlassModifier: ViewModifier {
         Group {
             if #available(iOS 26.0, *) {
                 content
-                    .glassEffect(.regular, in: Capsule(style: .continuous))
+                    .glassEffect(.clear, in: Capsule(style: .continuous))
                     .glassEffectID("orbit.tabbar.capsule", in: namespace)
             } else {
                 content.background(.ultraThinMaterial, in: Capsule(style: .continuous))
