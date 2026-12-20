@@ -147,17 +147,37 @@ struct SetupScreen: View {
 
         GlassCard(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("时长")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.ink)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
-                    ForEach([15, 30, 45, 60], id: \.self) { minutes in
-                        ChoiceChip(text: "\(minutes) 分钟", selected: durationMin == minutes) {
-                            durationTouched = true
-                            durationMin = minutes
-                        }
-                    }
+                HStack {
+                    Text("时长")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.ink)
+                    Spacer()
+                    Text("\(durationMin) 分钟 · 最长 60 分钟")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(OrbitTheme.accent)
                 }
+                Slider(
+                    value: Binding(
+                        get: { Double(durationMin) },
+                        set: { raw in
+                            durationTouched = true
+                            durationMin = min(60, max(1, Int(raw.rounded())))
+                        }
+                    ),
+                    in: 1...60,
+                    step: 1
+                )
+                .accentColor(OrbitTheme.mint)
+                HStack {
+                    Text("1 分钟")
+                    Spacer()
+                    Text("60 分钟")
+                }
+                .font(.system(size: 10))
+                .foregroundStyle(OrbitTheme.subInk)
+                Text("拖动横线自定义时长，预扣随分钟数实时变化")
+                    .font(.system(size: 11))
+                    .foregroundStyle(OrbitTheme.subInk)
             }
         }
 
