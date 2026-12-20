@@ -117,12 +117,6 @@ fun FocusScreen(
                         fontWeight = FontWeight.Light,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        if (current.mode == "light") "轻度自控" else "中度自控",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = OrbitSubInk
-                    )
                 }
 
                 GlassCard {

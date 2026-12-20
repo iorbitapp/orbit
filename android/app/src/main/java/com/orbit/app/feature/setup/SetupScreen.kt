@@ -64,7 +64,6 @@ fun SetupScreen(
     var step by remember { mutableStateOf(0) }
     val recommendedMinutes = state.experiments["focus_onboarding"]?.params
         ?.get("recommended_minutes")?.jsonPrimitive?.intOrNull ?: 30
-    var mode by remember { mutableStateOf("light") }
     var durationMin by remember { mutableIntStateOf(recommendedMinutes) }
     var title by remember { mutableStateOf("专注") }
     var acknowledged by remember { mutableStateOf(false) }
@@ -103,13 +102,6 @@ fun SetupScreen(
                 )
 
                 if (step == 0) {
-                    ModeSection(
-                        mode = mode,
-                        onModeChange = {
-                            mode = it
-                            durationMin = config?.modes?.get(it)?.durationSec?.div(60) ?: 30
-                        }
-                    )
                     DurationSection(durationMin) { durationMin = it }
                     GlassCard(padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
                         Text(
@@ -189,8 +181,7 @@ fun SetupScreen(
                         exitEnabled = config?.exitDeductionEnabled == true,
                         exitPct = config?.exitDeductPct ?: 0.15,
                         ruleVersion = state.rule?.ruleVersion ?: "rv-default",
-                        durationMin = durationMin,
-                        modeLabel = if (mode == "light") "轻度自控" else "中度自控"
+                        durationMin = durationMin
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = acknowledged, onCheckedChange = { acknowledged = it })
@@ -205,7 +196,7 @@ fun SetupScreen(
                         onClick = {
                             started = true
                             onStart(
-                                mode,
+                                "light", // 计时模式已移除模式选择，固定传 light 兼容服务端契约
                                 durationMin * 60,
                                 hold,
                                 targets.map { it.packageName },
@@ -243,26 +234,6 @@ fun SetupScreen(
             },
             onDismiss = { picker = null }
         )
-    }
-}
-
-@Composable
-private fun ModeSection(mode: String, onModeChange: (String) -> Unit) {
-    Column {
-        Text("模式", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FilterChip(
-                selected = mode == "light",
-                onClick = { onModeChange("light") },
-                label = { Text("轻度自控") }
-            )
-            FilterChip(
-                selected = mode == "medium",
-                onClick = { onModeChange("medium") },
-                label = { Text("中度自控") }
-            )
-        }
     }
 }
 
@@ -317,8 +288,7 @@ private fun RuleConfirmSection(
     exitEnabled: Boolean,
     exitPct: Double,
     ruleVersion: String,
-    durationMin: Int,
-    modeLabel: String
+    durationMin: Int
 ) {
     val ratePercent = (rate * 100).roundToInt()
     val onceCap = (hold * capOncePct).toInt()
@@ -328,7 +298,7 @@ private fun RuleConfirmSection(
     GlassCard {
         Text("本次规则", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
-        RuleLine("模式与时长", "$modeLabel · $durationMin 分钟")
+        RuleLine("时长", "$durationMin 分钟")
         RuleLine(
             "封存光子",
             "$hold 光子（${maxOf(1, hold / maxOf(1, durationMin))} 光子/分钟，启动时从可用余额预扣）"

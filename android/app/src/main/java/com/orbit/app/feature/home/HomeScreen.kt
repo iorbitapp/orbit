@@ -140,7 +140,7 @@ fun HomeScreen(
                     Text("今日建议", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        recommendation ?: "从 25 分钟的轻度自控开始，把这段时间留给你的目标。",
+                        recommendation ?: "从 30 分钟的专注开始，把这段时间留给你的目标。",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

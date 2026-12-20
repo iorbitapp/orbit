@@ -38,10 +38,6 @@ struct FocusScreen: View {
         value < 10 ? "0\(value)" : "\(value)"
     }
 
-    private var modeLabel: String {
-        session.mode == "light" ? "轻度自控" : "中度自控"
-    }
-
     var body: some View {
         OrbitBackground {
             ScrollView {
@@ -63,9 +59,6 @@ struct FocusScreen: View {
                                 .foregroundStyle(OrbitTheme.ink)
                                 .minimumScaleFactor(0.6)
                                 .lineLimit(1)
-                            Text(modeLabel)
-                                .font(.system(size: 14))
-                                .foregroundStyle(OrbitTheme.subInk)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.top, 12)

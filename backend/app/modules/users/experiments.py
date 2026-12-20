@@ -16,7 +16,7 @@ router = APIRouter(tags=["experiments"])
 
 _EXPERIMENTS = {
     "focus_onboarding": {
-        "control": {"recommended_minutes": 30, "copy": "从 25 分钟的轻度自控开始。"},
+        "control": {"recommended_minutes": 30, "copy": "从 30 分钟的专注开始，把这段时间留给你的目标。"},
         "short_start": {"recommended_minutes": 15, "copy": "先完成一次 15 分钟的小目标。"},
     },
     "insight_layout": {

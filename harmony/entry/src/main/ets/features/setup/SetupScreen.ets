@@ -8,7 +8,6 @@ import { GlassCard, PrimaryButton, GhostButton, ScreenHeader, SectionTitle, Stat
 export struct SetupScreen {
   @State snapshot: OrbitSnapshot = new OrbitSnapshot();
   @State step: number = 0;
-  @State mode: string = 'light';
   @State durationMin: number = 30;
   @State intentLabel: string = '';
   @State title: string = '';
@@ -61,7 +60,8 @@ export struct SetupScreen {
 
   private async start(): Promise<void> {
     const labels = this.rules().map((r) => r.label).join('、');
-    const ok = await this.vm.startSession(this.mode, this.durationMin, this.hold(),
+    // 计时模式已移除模式选择，固定传 light 兼容服务端契约
+    const ok = await this.vm.startSession('light', this.durationMin, this.hold(),
       this.title.trim() === '' ? labels : this.title.trim());
     this.snapshot = this.vm.makeSnapshot();
     if (ok) {
@@ -107,36 +107,6 @@ export struct SetupScreen {
   @Builder
   configStep() {
     Column() {
-      SectionTitle('模式')
-      GlassCard() {
-        Row() {
-          Text('轻度自控')
-            .fontSize(15)
-            .fontColor(this.mode === 'light' ? OrbitTheme.indigo : OrbitTheme.subInk)
-            .layoutWeight(1)
-          Text(this.mode === 'light' ? '✓' : '○').fontColor(OrbitTheme.indigo)
-        }
-        .width('100%')
-        .padding({ top: 10, bottom: 10 })
-        .onClick(() => {
-          this.mode = 'light';
-          this.durationMin = (this.config()?.modes['light']?.durationSec ?? 1800) / 60;
-        })
-        Row() {
-          Text('中度自控')
-            .fontSize(15)
-            .fontColor(this.mode === 'medium' ? OrbitTheme.indigo : OrbitTheme.subInk)
-            .layoutWeight(1)
-          Text(this.mode === 'medium' ? '✓' : '○').fontColor(OrbitTheme.indigo)
-        }
-        .width('100%')
-        .padding({ top: 10, bottom: 10 })
-        .onClick(() => {
-          this.mode = 'medium';
-          this.durationMin = (this.config()?.modes['medium']?.durationSec ?? 3600) / 60;
-        })
-      }
-
       Column() {
         SectionTitle('时长')
         GlassCard() {
@@ -258,8 +228,7 @@ export struct SetupScreen {
     Column() {
       SectionTitle('本次规则')
       GlassCard() {
-        this.ruleLine('模式与时长',
-          (this.mode === 'light' ? '轻度自控' : '中度自控') + ' · ' + this.durationMin.toString() + ' 分钟')
+        this.ruleLine('时长', this.durationMin.toString() + ' 分钟')
         this.ruleLine('封存光子', this.hold().toString() + ' 光子（' + this.photonsPerMinute().toString() +
           ' 光子/分钟，启动时从可用余额预扣）')
         this.ruleLine('单次上限', Math.floor(this.hold() * (this.config()?.capOncePct ?? 0.15)).toString() + ' 光子')

@@ -10,7 +10,6 @@ struct SetupScreen: View {
     let onRecharge: (() -> Void)?
 
     @State private var step = 0
-    @State private var mode = "light"
     @State private var durationMin = 30
     @State private var durationTouched = false
     @State private var intentInput = ""
@@ -46,10 +45,6 @@ struct SetupScreen: View {
 
     private var insufficient: Bool { availablePhotons < hold }
 
-    private var modeLabel: String {
-        mode == "light" ? "轻度自控" : "中度自控"
-    }
-
     /// 计时模式下 appRules 仅作为「专注意图」标签使用（whitelisted = false）。
     private var intents: [AppRule] {
         vm.appRules.filter { !$0.whitelisted }
@@ -81,8 +76,9 @@ struct SetupScreen: View {
         // 「违规扣除」开关真正生效：关闭时只提示中断、不上传事件
         vm.focusMonitor.punishmentEnabled = punishmentEnabled
         Task { @MainActor in
+            // 模式选择已在计时模式下移除，固定传 light 保持服务端契约兼容。
             let ok = await vm.startSession(
-                mode: mode,
+                mode: "light",
                 durationMin: durationMin,
                 hold: hold,
                 title: sessionTitle
@@ -129,22 +125,6 @@ struct SetupScreen: View {
 
     @ViewBuilder
     private var configStep: some View {
-        GlassCard(padding: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("模式")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(OrbitTheme.ink)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 10) {
-                    ChoiceChip(text: "轻度自控", selected: mode == "light") {
-                        mode = "light"
-                    }
-                    ChoiceChip(text: "中度自控", selected: mode == "medium") {
-                        mode = "medium"
-                    }
-                }
-            }
-        }
-
         GlassCard(padding: 16) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -317,7 +297,6 @@ struct SetupScreen: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(OrbitTheme.ink)
 
-                ruleLine("模式", modeLabel)
                 ruleLine("时长", "\(durationMin) 分钟")
                 ruleLine("计费标准", "\(photonsPerMinute) 光子 / 分钟（100 光子 / 10 分钟）")
                 ruleLine("封存光子", "\(hold) 光子（启动时从可用余额预扣，可用 \(availablePhotons)）")
@@ -380,33 +359,5 @@ struct SetupScreen: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 2)
-    }
-}
-
-// MARK: - 选择 chip
-
-private struct ChoiceChip: View {
-    let text: String
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(text)
-                .font(.system(size: 13, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? OrbitTheme.onBrand : OrbitTheme.ink)
-                .frame(maxWidth: .infinity, minHeight: 38)
-                .padding(.horizontal, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(selected ? OrbitTheme.indigo : OrbitTheme.surfaceVariant)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(selected ? Color.clear : OrbitTheme.outline.opacity(0.6), lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
     }
 }
