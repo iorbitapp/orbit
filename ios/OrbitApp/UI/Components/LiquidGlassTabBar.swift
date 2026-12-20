@@ -11,7 +11,7 @@ struct LiquidGlassTab: Identifiable {
 }
 
 extension LiquidGlassTab {
-    static let home = LiquidGlassTab(route: "home", label: "今日", systemImage: "sunrise.fill")
+    static let home = LiquidGlassTab(route: "home", label: "今日", systemImage: "sun.max.fill")
     static let records = LiquidGlassTab(route: "records", label: "记录", systemImage: "chart.bar.fill")
     static let photon = LiquidGlassTab(route: "photon", label: "光子", systemImage: "bolt.fill")
     static let profile = LiquidGlassTab(route: "profile", label: "我的", systemImage: "person.crop.circle.fill")
