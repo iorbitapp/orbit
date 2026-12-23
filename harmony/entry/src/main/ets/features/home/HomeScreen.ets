@@ -106,7 +106,7 @@ export struct HomeScreen {
           Column() {
             GlassCard() {
               Row() {
-                Text('呼吸放松 · 4-7-8 / 箱式呼吸 · 自然白噪声')
+                Text('呼吸放松 · 4-7-8 / 箱式呼吸 · 自然声')
                   .fontSize(13)
                   .fontColor(OrbitTheme.ink)
                   .layoutWeight(1);

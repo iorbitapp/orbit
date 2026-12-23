@@ -1,4 +1,5 @@
 import { util } from '@kit.ArkTS';
+import { common } from '@kit.AbilityKit';
 import { OrbitViewModel } from '../../core/storage/OrbitViewModel';
 import {
   RelaxConfigDto, RelaxStatsDto, BreathPatternDto, NoiseSourceDto,
@@ -93,7 +94,7 @@ export struct RelaxScreen {
   }
 
   private applyMix(): void {
-    this.audio.setMix(this.mix, this.config.noises);
+    this.audio.setMix(this.mix, this.config.noises, getContext(this) as common.UIAbilityContext);
     this.mixVersion++;
   }
 
@@ -287,7 +288,7 @@ export struct RelaxScreen {
               .fontSize(11).fontColor(OrbitTheme.subInk);
           }
 
-          Text('自然白噪声（可叠加）').fontSize(14).fontColor(OrbitTheme.ink);
+          Text('自然声（可叠加）').fontSize(14).fontColor(OrbitTheme.ink);
           ForEach(this.config.noises, (noise: NoiseSourceDto) => {
             this.NoiseRowBuilder(noise)
           }, (noise: NoiseSourceDto) => noise.id);

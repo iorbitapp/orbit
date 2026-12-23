@@ -131,7 +131,7 @@ fun HomeScreen(
                 onClick = onOpenRelax,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("呼吸放松 · 4-7-8 / 箱式呼吸 · 自然白噪声")
+                Text("呼吸放松 · 4-7-8 / 箱式呼吸 · 自然声")
             }
             Spacer(Modifier.height(12.dp))
 

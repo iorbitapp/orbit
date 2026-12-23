@@ -18,11 +18,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
 
-/** 呼吸阶段的提示音与震动参数：吸气上扬、屏息低沉、呼气下沉。 */
+/** 呼吸阶段的柔和提示音与震动参数：低音量单频滑音，配合不同触感强度。 */
 enum class RelaxCue(
     val startHz: Double,
     val endHz: Double,
@@ -30,10 +28,10 @@ enum class RelaxCue(
     val intensity: Double,
     val hapticPattern: LongArray
 ) {
-    INHALE(420.0, 660.0, 0.36, 0.42, longArrayOf(0, 28)),
-    HOLD(260.0, 240.0, 0.42, 0.34, longArrayOf(0, 45, 35, 25)),
-    EXHALE(620.0, 330.0, 0.44, 0.40, longArrayOf(0, 80)),
-    HOLD_AFTER(320.0, 300.0, 0.20, 0.26, longArrayOf(0, 18));
+    INHALE(392.0, 523.0, 0.42, 0.20, longArrayOf(0, 28)),
+    HOLD(262.0, 247.0, 0.40, 0.16, longArrayOf(0, 45, 35, 25)),
+    EXHALE(494.0, 330.0, 0.46, 0.19, longArrayOf(0, 80)),
+    HOLD_AFTER(294.0, 277.0, 0.24, 0.13, longArrayOf(0, 18));
 
     companion object {
         fun fromPhase(phase: String): RelaxCue = when (phase) {
@@ -47,16 +45,14 @@ enum class RelaxCue(
 }
 
 /**
- * 白噪声实时合成引擎：不依赖音频素材，按服务端下发的合成参数生成
- * 微风 / 海浪 / 细雨 / 溪流 / 篝火，支持最多 3 路叠加混音。
- *
- * 每路音源用一个独立 AudioTrack 推 PCM 流：噪声基底（white/pink/brown）
- * → 一阶滤波 → LFO 缓慢起伏 → 随机爆裂，离线可用。
- * 同时负责呼吸阶段的短提示音与触感反馈。
+ * 自然声环境音引擎：播放内置的真实田野录音（Mixkit 免费许可），
+ * 22.05kHz / 16-bit 单声道无缝循环 PCM，支持最多 3 路叠加混音与独立音量。
+ * 同时负责柔和的阶段提示音与触感反馈。
  */
 class RelaxAudioEngine(private val context: Context) {
     private val tracks = mutableMapOf<String, Voice>()
-    private val sampleRate = 44100
+    private val sampleRate = 22050
+    private val cueSampleRate = 44100
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)
@@ -71,67 +67,12 @@ class RelaxAudioEngine(private val context: Context) {
     private var focusGranted = false
 
     private class Voice(
-        val track: android.media.AudioTrack,
-        val state: Generator,
-        var volume: Float
+        val track: AudioTrack,
+        val pcm: ShortArray,
+        var cursor: Int,
+        var volume: Float,
+        var targetVolume: Float
     )
-
-    private class Generator(val noise: NoiseSourceDto) {
-        var b0 = 0f; var b1 = 0f; var b2 = 0f
-        var p0 = 0f; var p1 = 0f; var p2 = 0f
-        var brown = 0f
-        var phase = 0.0
-        var crackleEnv = 0f
-        var crackleCountdown = 0f
-
-        fun next(): Float {
-            val base = when (noise.kind) {
-                "white" -> Random.nextFloat() * 2f - 1f
-                "brown" -> {
-                    val w = Random.nextFloat() * 2f - 1f
-                    brown = (brown + 0.02f * w) / 1.02f
-                    brown * 3.5f
-                }
-                else -> {
-                    val w = Random.nextFloat() * 2f - 1f
-                    p0 = 0.99765f * p0 + w * 0.0990460f
-                    p1 = 0.96300f * p1 + w * 0.2965164f
-                    p2 = 0.57000f * p2 + w * 1.0526913f
-                    (p0 + p1 + p2 + w * 0.1848f) * 0.28f
-                }
-            }
-            val cutoff = Math.max(40.0, noise.filter.cutoffHz)
-            val rc = (1.0 / (2.0 * PI * cutoff)).toFloat()
-            val a = rc / (rc + 1f / sampleRate)
-            val filtered = when (noise.filter.type) {
-                "highpass" -> {
-                    b1 = a * (b1 + base - b0); b0 = base; b1 - b0
-                }
-                "bandpass" -> {
-                    b0 = a * (b0 + base - b0); b1 = 0.02f * (b1 + b0 - b1); b0 - b1
-                }
-                else -> { b0 = b0 + a * (base - b0); b0 }
-            }
-            phase += 2.0 * PI * noise.lfo.freqHz / sampleRate
-            if (phase > 2.0 * PI) phase -= 2.0 * PI
-            val lfo = 1.0 - noise.lfo.depth * 0.5 * (1.0 - cos(phase))
-            var out = filtered * lfo.toFloat()
-
-            if (noise.crackle > 0) {
-                crackleCountdown -= 1f / sampleRate
-                if (crackleCountdown <= 0f) {
-                    crackleCountdown = (1f / Math.max(0.5, noise.crackle).toFloat()) *
-                            (0.5f + Random.nextFloat())
-                    crackleEnv = 0.3f + Random.nextFloat() * 0.7f
-                }
-                crackleEnv *= 0.985f
-                out += (Random.nextFloat() * 2f - 1f) * crackleEnv * 0.35f
-            }
-            return Math.max(-1f, Math.min(1f, out * 2.2f))
-        }
-
-        companion object { const val sampleRate = 44100 }
-    }
 
     /** 设置混音。id → 音量 0..1；传空停止全部。 */
     fun setMix(mix: Map<String, Float>, noises: List<NoiseSourceDto>) {
@@ -142,17 +83,35 @@ class RelaxAudioEngine(private val context: Context) {
         for ((id, vol) in mix) {
             val voice = tracks[id]
             if (voice != null) {
-                voice.volume = vol
+                voice.targetVolume = vol
             } else {
-                noises.firstOrNull { it.id == id }?.let { addVoice(id, it, vol) }
+                val noise = noises.firstOrNull { it.id == id }
+                val asset = if (noise != null && noise.asset.isNotEmpty()) noise.asset else "$id.pcm"
+                loadPcm(asset)?.let { addVoice(id, it, vol) }
             }
         }
     }
 
-    /** 呼吸阶段切换时调用：播放阶段专属提示音，并触发对应强度震动。 */
+    /** 呼吸阶段切换时调用：播放柔和提示音，并触发对应强度震动。 */
     fun playCue(cue: RelaxCue) {
         playCueTone(cue)
         vibrate(cue)
+    }
+
+    /** 从 assets/ambience 读取 16-bit 小端单声道 PCM。 */
+    private fun loadPcm(asset: String): ShortArray? {
+        val name = asset.substringAfterLast('/')
+        return try {
+            context.assets.open("ambience/$name").use { input ->
+                val bytes = input.readBytes()
+                val count = bytes.size / 2
+                ShortArray(count) { i ->
+                    ((bytes[i * 2].toInt() and 0xFF) or ((bytes[i * 2 + 1].toInt() and 0xFF) shl 8)).toShort()
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun requestAudioFocus() {
@@ -182,19 +141,18 @@ class RelaxAudioEngine(private val context: Context) {
 
     private fun playCueTone(cue: RelaxCue) {
         requestAudioFocus()
-        val frames = (sampleRate * cue.durationSec).toInt()
+        val frames = (cueSampleRate * cue.durationSec).toInt()
         val pcm = ShortArray(frames)
         for (i in 0 until frames) {
-            val t = i.toDouble() / sampleRate
+            val t = i.toDouble() / cueSampleRate
             val progress = (t / cue.durationSec).coerceIn(0.0, 1.0)
             val freq = cue.startHz + (cue.endHz - cue.startHz) * progress
-            val attack = (t / 0.018).coerceAtMost(1.0)
-            val decay = Math.pow((1.0 - progress).coerceAtLeast(0.0), 1.7)
-            val wave = sin(2.0 * PI * freq * t) + 0.22 * sin(4.0 * PI * freq * t)
-            pcm[i] = (wave * attack * decay * cue.intensity * 0.5 * 32767).toInt().toShort()
+            val attack = (t / 0.05).coerceAtMost(1.0)
+            val decay = Math.pow((1.0 - progress).coerceAtLeast(0.0), 1.4)
+            pcm[i] = (sin(2.0 * PI * freq * t) * attack * decay * cue.intensity * 32767).toInt().toShort()
         }
         val bufferSize = AudioTrack.getMinBufferSize(
-            sampleRate,
+            cueSampleRate,
             AudioFormat.CHANNEL_OUT_MONO,
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(pcm.size * 2)
@@ -203,7 +161,7 @@ class RelaxAudioEngine(private val context: Context) {
             .setAudioFormat(
                 AudioFormat.Builder()
                     .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(sampleRate)
+                    .setSampleRate(cueSampleRate)
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                     .build()
             )
@@ -235,7 +193,7 @@ class RelaxAudioEngine(private val context: Context) {
         } catch (_: Exception) {}
     }
 
-    private fun addVoice(id: String, noise: NoiseSourceDto, volume: Float) {
+    private fun addVoice(id: String, pcm: ShortArray, volume: Float) {
         val bufSize = AudioTrack.getMinBufferSize(
             sampleRate,
             AudioFormat.CHANNEL_OUT_MONO,
@@ -254,15 +212,18 @@ class RelaxAudioEngine(private val context: Context) {
             .setTransferMode(AudioTrack.MODE_STREAM)
             .build()
         track.play()
-        val gen = Generator(noise)
-        val voice = Voice(track, gen, volume)
+        val voice = Voice(track, pcm, 0, 0f, volume)
         tracks[id] = voice
         scope.launch {
             val chunk = 2048
             val buffer = ShortArray(chunk)
-            while (tracks[id] === voice) {
+            val count = pcm.size
+            while (tracks[id] === voice && count > 0) {
                 for (i in 0 until chunk) {
-                    buffer[i] = (gen.next() * voice.volume * 32767).toInt().toShort()
+                    voice.volume += (voice.targetVolume - voice.volume) * 0.0015f
+                    buffer[i] = (pcm[voice.cursor] * voice.volume).toInt().toShort()
+                    voice.cursor++
+                    if (voice.cursor >= count) voice.cursor = 0
                 }
                 track.write(buffer, 0, chunk)
             }

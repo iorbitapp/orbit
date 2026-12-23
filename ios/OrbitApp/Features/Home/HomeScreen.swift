@@ -219,7 +219,7 @@ struct HomeScreen: View {
                     Text("呼吸放松")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(OrbitTheme.ink)
-                    Text("4-7-8、箱式呼吸 · 自然白噪声")
+                    Text("4-7-8、箱式呼吸 · 自然声")
                         .font(.system(size: 12))
                         .foregroundStyle(OrbitTheme.subInk)
                 }

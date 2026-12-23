@@ -323,7 +323,7 @@ fun RelaxScreen(
                     Text("拖动横线自定义时长，开始后可查看实时进度", fontSize = 11.sp, color = OrbitSubInk)
                 }
 
-                Text("自然白噪声（可叠加）", fontSize = 14.sp, color = OrbitInk)
+                Text("自然声（可叠加）", fontSize = 14.sp, color = OrbitInk)
                 config.noises.forEach { noise -> NoiseRow(noise, mix, config.maxMix) { applyMix() } }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

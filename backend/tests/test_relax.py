@@ -11,7 +11,7 @@ def test_relax_config_public(client: TestClient):
     r = client.get(f"{API}/relax/config")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["version"] == "relax-v2"
+    assert body["version"] == "relax-v3"
     assert body["max_timer_sec"] == 3600
     assert body["timer_step_sec"] == 60
     assert 3600 in body["timer_options_sec"]
@@ -20,6 +20,9 @@ def test_relax_config_public(client: TestClient):
     noises = {n["id"] for n in body["noises"]}
     assert {"wind", "ocean", "rain", "stream", "campfire"}.issubset(noises)
     assert len(body["noises"]) >= 5
+    assets = {n["id"]: n["asset"] for n in body["noises"]}
+    assert assets["wind"] == "wind.pcm"
+    assert assets["stream"] == "stream.pcm"
 
 
 def test_relax_config_requires_no_auth(client: TestClient):

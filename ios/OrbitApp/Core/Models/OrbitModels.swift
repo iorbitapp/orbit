@@ -636,6 +636,7 @@ struct NoiseLfoDto: Codable {
 struct NoiseSourceDto: Codable, Identifiable {
     let id: String
     let name: String
+    var asset: String = ""
     var kind: String = "pink"
     var filter: NoiseFilterDto = NoiseFilterDto()
     var lfo: NoiseLfoDto = NoiseLfoDto()
@@ -643,13 +644,13 @@ struct NoiseSourceDto: Codable, Identifiable {
     var defaultVolume: Double = 0.5
 
     enum CodingKeys: String, CodingKey {
-        case id, name, kind, filter, lfo, crackle
+        case id, name, asset, kind, filter, lfo, crackle
         case defaultVolume = "default_volume"
     }
 }
 
 struct RelaxConfigDto: Codable {
-    var version: String = "relax-v2"
+    var version: String = "relax-v3"
     var patterns: [BreathPatternDto] = []
     var noises: [NoiseSourceDto] = []
     var maxMix: Int = 3
@@ -680,19 +681,19 @@ struct RelaxConfigDto: Codable {
                              inhaleSec: 5, holdSec: 0, exhaleSec: 5, holdAfterSec: 0, suggestedCycles: 6),
         ]
         c.noises = [
-            NoiseSourceDto(id: "wind", name: "微风", kind: "pink",
+            NoiseSourceDto(id: "wind", name: "微风", asset: "wind.pcm", kind: "pink",
                            filter: NoiseFilterDto(type: "lowpass", cutoffHz: 520, q: 0.7),
                            lfo: NoiseLfoDto(freqHz: 0.08, depth: 0.65), crackle: 0, defaultVolume: 0.55),
-            NoiseSourceDto(id: "ocean", name: "海浪", kind: "brown",
+            NoiseSourceDto(id: "ocean", name: "海浪", asset: "ocean.pcm", kind: "brown",
                            filter: NoiseFilterDto(type: "lowpass", cutoffHz: 860, q: 0.7),
                            lfo: NoiseLfoDto(freqHz: 0.12, depth: 0.85), crackle: 0, defaultVolume: 0.6),
-            NoiseSourceDto(id: "rain", name: "细雨", kind: "white",
+            NoiseSourceDto(id: "rain", name: "细雨", asset: "rain.pcm", kind: "white",
                            filter: NoiseFilterDto(type: "highpass", cutoffHz: 900, q: 0.5),
                            lfo: NoiseLfoDto(freqHz: 0.4, depth: 0.12), crackle: 3, defaultVolume: 0.5),
-            NoiseSourceDto(id: "stream", name: "溪流", kind: "pink",
+            NoiseSourceDto(id: "stream", name: "溪流", asset: "stream.pcm", kind: "pink",
                            filter: NoiseFilterDto(type: "bandpass", cutoffHz: 1300, q: 0.9),
                            lfo: NoiseLfoDto(freqHz: 1.1, depth: 0.35), crackle: 0, defaultVolume: 0.5),
-            NoiseSourceDto(id: "campfire", name: "篝火", kind: "brown",
+            NoiseSourceDto(id: "campfire", name: "篝火", asset: "campfire.pcm", kind: "brown",
                            filter: NoiseFilterDto(type: "lowpass", cutoffHz: 420, q: 0.7),
                            lfo: NoiseLfoDto(freqHz: 0.15, depth: 0.3), crackle: 6, defaultVolume: 0.45),
         ]

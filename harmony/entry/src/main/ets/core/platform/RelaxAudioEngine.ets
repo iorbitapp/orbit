@@ -1,9 +1,10 @@
 import { audio } from '@kit.AudioKit';
 import { vibrator } from '@kit.SensorServiceKit';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { common } from '@kit.AbilityKit';
 import { NoiseSourceDto } from '../models/OrbitModels';
 
-/** 呼吸阶段：吸气上扬、屏息低沉、呼气下沉，呼后屏息最轻。 */
+/** 呼吸阶段：柔和低音量单频滑音，配合不同触感强度。 */
 export enum RelaxCue {
   INHALE = 'inhale',
   HOLD = 'hold',
@@ -19,98 +20,37 @@ interface CueSpec {
   hapticMs: number;
 }
 
-class Generator {
-  private noise: NoiseSourceDto;
-  private b0: number = 0;
-  private b1: number = 0;
-  private p0: number = 0;
-  private p1: number = 0;
-  private p2: number = 0;
-  private brown: number = 0;
-  private phase: number = 0;
-  private crackleEnv: number = 0;
-  private crackleCountdown: number = 0;
-  private sampleRate: number = 48000;
-
-  constructor(noise: NoiseSourceDto, sampleRate: number) {
-    this.noise = noise;
-    this.sampleRate = sampleRate;
-  }
-
-  next(): number {
-    let base: number;
-    const kind = this.noise.kind;
-    if (kind === 'white') {
-      base = Math.random() * 2 - 1;
-    } else if (kind === 'brown') {
-      const w = Math.random() * 2 - 1;
-      this.brown = (this.brown + 0.02 * w) / 1.02;
-      base = this.brown * 3.5;
-    } else {
-      const w = Math.random() * 2 - 1;
-      this.p0 = 0.99765 * this.p0 + w * 0.0990460;
-      this.p1 = 0.96300 * this.p1 + w * 0.2965164;
-      this.p2 = 0.57000 * this.p2 + w * 1.0526913;
-      base = (this.p0 + this.p1 + this.p2 + w * 0.1848) * 0.28;
-    }
-
-    const cutoff = Math.max(40, this.noise.filter.cutoffHz);
-    const rc = 1 / (2 * Math.PI * cutoff);
-    const a = rc / (rc + 1 / this.sampleRate);
-    let filtered: number;
-    if (this.noise.filter.type === 'highpass') {
-      this.b1 = a * (this.b1 + base - this.b0);
-      this.b0 = base;
-      filtered = this.b1 - this.b0;
-    } else if (this.noise.filter.type === 'bandpass') {
-      this.b0 = a * (this.b0 + base - this.b0);
-      this.b1 = 0.02 * (this.b1 + this.b0 - this.b1);
-      filtered = this.b0 - this.b1;
-    } else {
-      this.b0 = this.b0 + a * (base - this.b0);
-      filtered = this.b0;
-    }
-
-    this.phase += 2 * Math.PI * this.noise.lfo.freqHz / this.sampleRate;
-    if (this.phase > 2 * Math.PI) { this.phase -= 2 * Math.PI; }
-    const lfo = 1.0 - this.noise.lfo.depth * 0.5 * (1.0 - Math.cos(this.phase));
-    let out = filtered * lfo;
-
-    if (this.noise.crackle > 0) {
-      this.crackleCountdown -= 1 / this.sampleRate;
-      if (this.crackleCountdown <= 0) {
-        this.crackleCountdown = 1 / Math.max(0.5, this.noise.crackle) * (0.5 + Math.random());
-        this.crackleEnv = 0.3 + Math.random() * 0.7;
-      }
-      this.crackleEnv *= 0.985;
-      out += (Math.random() * 2 - 1) * this.crackleEnv * 0.35;
-    }
-    return Math.max(-1, Math.min(1, out * 2.2));
-  }
-}
-
 class Voice {
   renderer: audio.AudioRenderer;
-  generator: Generator;
-  volume: number;
-  constructor(renderer: audio.AudioRenderer, generator: Generator, volume: number) {
+  pcm: Int16Array;
+  cursor: number = 0;
+  volume: number = 0;
+  targetVolume: number;
+  constructor(renderer: audio.AudioRenderer, pcm: Int16Array, volume: number) {
     this.renderer = renderer;
-    this.generator = generator;
-    this.volume = volume;
+    this.pcm = pcm;
+    this.targetVolume = volume;
   }
 }
 
 /**
- * 白噪声实时合成引擎（鸿蒙）：不依赖音频素材，按服务端参数生成
- * 微风 / 海浪 / 细雨 / 溪流 / 篝火，支持多路叠加混音，离线可用。
- * 同时提供呼吸阶段的短提示音与触感反馈。
+ * 自然声环境音引擎（鸿蒙）：播放内置的真实田野录音（Mixkit 免费许可），
+ * 22.05kHz / 16-bit 单声道无缝循环 PCM，支持多路叠加混音。
+ * 同时提供柔和的呼吸阶段提示音与触感反馈。
  */
 export class RelaxAudioEngine {
   private voices: Map<string, Voice> = new Map();
-  private sampleRate: number = 48000;
+  private pcmSampleRate: number = 22050;
+  private cueSampleRate: number = 48000;
+  private context?: common.Context;
 
   /** 设置混音：id → 音量 0..1；传空停止全部。 */
-  async setMix(mix: Map<string, number>, noises: NoiseSourceDto[]): Promise<void> {
+  async setMix(
+    mix: Map<string, number>,
+    noises: NoiseSourceDto[],
+    context: common.Context
+  ): Promise<void> {
+    this.context = context;
     const keys = Array.from(this.voices.keys());
     for (const id of keys) {
       if (!mix.has(id)) { await this.removeVoice(id); }
@@ -121,15 +61,35 @@ export class RelaxAudioEngine {
       const vol = entry[1];
       const existing = this.voices.get(id);
       if (existing !== undefined) {
-        existing.volume = vol;
+        existing.targetVolume = vol;
       } else {
         const noise = noises.find((n: NoiseSourceDto) => n.id === id);
-        if (noise !== undefined) { await this.addVoice(id, noise, vol); }
+        const asset = noise !== undefined && noise.asset ? noise.asset : id + '.pcm';
+        const pcm = await this.loadPcm(asset);
+        if (pcm !== undefined) { await this.addVoice(id, pcm, vol); }
       }
     }
   }
 
-  /** 呼吸阶段切换时调用：播放阶段提示音并触发对应震动。 */
+  /** 读取 rawfile/ambience 下的 16-bit 小端单声道 PCM。 */
+  private async loadPcm(asset: string): Promise<Int16Array | undefined> {
+    const ctx = this.context;
+    if (ctx === undefined) { return undefined; }
+    try {
+      const name = asset.substring(asset.lastIndexOf('/') + 1);
+      const data: Uint8Array = await ctx.resourceManager.getRawFileContent('ambience/' + name);
+      const bytes = new Uint8Array(data);
+      const pcm = new Int16Array(Math.floor(bytes.length / 2));
+      for (let i = 0; i < pcm.length; i++) {
+        pcm[i] = bytes[i * 2] | (bytes[i * 2 + 1] << 8);
+      }
+      return pcm;
+    } catch (_) {
+      return undefined;
+    }
+  }
+
+  /** 呼吸阶段切换时调用：播放柔和提示音并触发对应震动。 */
   async playCue(cue: RelaxCue): Promise<void> {
     const spec = RelaxAudioEngine.cueSpec(cue);
     const streamInfo: audio.AudioStreamInfo = {
@@ -143,7 +103,7 @@ export class RelaxAudioEngine {
       rendererFlags: 0
     };
     const renderer = await audio.createAudioRenderer({ streamInfo, rendererInfo });
-    const pcm = RelaxAudioEngine.buildCuePcm(cue, this.sampleRate);
+    const pcm = RelaxAudioEngine.buildCuePcm(cue, this.cueSampleRate);
     let offset = 0;
     renderer.on('writeData', (buffer: ArrayBuffer) => {
       const view = new Int16Array(buffer);
@@ -165,15 +125,15 @@ export class RelaxAudioEngine {
 
   private static cueSpec(cue: RelaxCue): CueSpec {
     if (cue === RelaxCue.INHALE) {
-      return { startHz: 420, endHz: 660, durationSec: 0.36, intensity: 0.42, hapticMs: 28 };
+      return { startHz: 392, endHz: 523, durationSec: 0.42, intensity: 0.20, hapticMs: 28 };
     }
     if (cue === RelaxCue.HOLD) {
-      return { startHz: 260, endHz: 240, durationSec: 0.42, intensity: 0.34, hapticMs: 70 };
+      return { startHz: 262, endHz: 247, durationSec: 0.40, intensity: 0.16, hapticMs: 70 };
     }
     if (cue === RelaxCue.EXHALE) {
-      return { startHz: 620, endHz: 330, durationSec: 0.44, intensity: 0.40, hapticMs: 80 };
+      return { startHz: 494, endHz: 330, durationSec: 0.46, intensity: 0.19, hapticMs: 80 };
     }
-    return { startHz: 320, endHz: 300, durationSec: 0.20, intensity: 0.26, hapticMs: 18 };
+    return { startHz: 294, endHz: 277, durationSec: 0.24, intensity: 0.13, hapticMs: 18 };
   }
 
   private static buildCuePcm(cue: RelaxCue, sampleRate: number): Int16Array {
@@ -184,10 +144,9 @@ export class RelaxAudioEngine {
       const t = i / sampleRate;
       const progress = Math.min(1, t / spec.durationSec);
       const freq = spec.startHz + (spec.endHz - spec.startHz) * progress;
-      const attack = Math.min(1, t / 0.018);
-      const decay = Math.pow(Math.max(0, 1 - progress), 1.7);
-      const wave = Math.sin(2 * Math.PI * freq * t) + 0.22 * Math.sin(4 * Math.PI * freq * t);
-      pcm[i] = Math.round(wave * attack * decay * spec.intensity * 0.5 * 32767);
+      const attack = Math.min(1, t / 0.05);
+      const decay = Math.pow(Math.max(0, 1 - progress), 1.4);
+      pcm[i] = Math.round(Math.sin(2 * Math.PI * freq * t) * attack * decay * spec.intensity * 32767);
     }
     return pcm;
   }
@@ -208,9 +167,9 @@ export class RelaxAudioEngine {
     }
   }
 
-  private async addVoice(id: string, noise: NoiseSourceDto, volume: number): Promise<void> {
+  private async addVoice(id: string, pcm: Int16Array, volume: number): Promise<void> {
     const streamInfo: audio.AudioStreamInfo = {
-      samplingRate: audio.AudioSamplingRate.SAMPLE_RATE_48000,
+      samplingRate: audio.AudioSamplingRate.SAMPLE_RATE_22050,
       channels: audio.AudioChannel.CHANNEL_1,
       sampleFormat: audio.AudioSampleFormat.SAMPLE_FORMAT_S16LE,
       encodingType: audio.AudioEncodingType.ENCODING_TYPE_RAW
@@ -220,14 +179,21 @@ export class RelaxAudioEngine {
       rendererFlags: 0
     };
     const renderer = await audio.createAudioRenderer({ streamInfo, rendererInfo });
-    const generator = new Generator(noise, this.sampleRate);
-    const voice = new Voice(renderer, generator, volume);
+    const voice = new Voice(renderer, pcm, volume);
     this.voices.set(id, voice);
 
     renderer.on('writeData', (buffer: ArrayBuffer) => {
       const view = new Int16Array(buffer);
+      const count = voice.pcm.length;
       for (let i = 0; i < view.length; i++) {
-        view[i] = Math.round(voice.generator.next() * voice.volume * 32767);
+        voice.volume += (voice.targetVolume - voice.volume) * 0.0015;
+        if (count > 0) {
+          view[i] = Math.round(voice.pcm[voice.cursor] * voice.volume);
+          voice.cursor++;
+          if (voice.cursor >= count) { voice.cursor = 0; }
+        } else {
+          view[i] = 0;
+        }
       }
     });
     await renderer.start();

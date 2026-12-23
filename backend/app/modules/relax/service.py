@@ -11,7 +11,7 @@ from app.db.session import ensure_aware, utcnow
 from app.modules.relax.models import RelaxSession
 
 # 配置版本号：客户端据此缓存；参数变更时递增。
-RELAX_CONFIG_VERSION = "relax-v2"
+RELAX_CONFIG_VERSION = "relax-v3"
 
 # 呼吸节奏：inhale / hold / exhale / hold_after（秒）。hold_after 为呼完后的屏息。
 # 四端引导动画与倒计时完全由这里的参数驱动，保证跨端一致。
@@ -68,13 +68,14 @@ BREATH_PATTERNS: list[dict[str, Any]] = [
     },
 ]
 
-# 白噪声合成参数。四端 AudioEngine 统一按此生成，无需音频素材、可离线播放。
-# kind: 噪声基底（white/pink/brown）；filter: 滤波器与截止频率（Hz）；
-# lfo: 幅度缓慢起伏（频率 Hz / 深度 0-1）；crackle: 每秒随机爆裂次数（篝火）。
+# 自然声环境音：真实田野录音（CC0，SpritePilot Free Ambient Loops），
+# 已转为 22.05kHz / 16-bit 单声道无缝循环 PCM 并内置到四端 App，离线可用。
+# asset 为客户端本地资源名；其余合成参数保留仅用于旧版客户端降级兼容。
 NOISE_SOURCES: list[dict[str, Any]] = [
     {
         "id": "wind",
         "name": "微风",
+        "asset": "wind.pcm",
         "kind": "pink",
         "filter": {"type": "lowpass", "cutoff_hz": 520, "q": 0.7},
         "lfo": {"freq_hz": 0.08, "depth": 0.65},
@@ -84,6 +85,7 @@ NOISE_SOURCES: list[dict[str, Any]] = [
     {
         "id": "ocean",
         "name": "海浪",
+        "asset": "ocean.pcm",
         "kind": "brown",
         "filter": {"type": "lowpass", "cutoff_hz": 860, "q": 0.7},
         "lfo": {"freq_hz": 0.12, "depth": 0.85},
@@ -93,6 +95,7 @@ NOISE_SOURCES: list[dict[str, Any]] = [
     {
         "id": "rain",
         "name": "细雨",
+        "asset": "rain.pcm",
         "kind": "white",
         "filter": {"type": "highpass", "cutoff_hz": 900, "q": 0.5},
         "lfo": {"freq_hz": 0.4, "depth": 0.12},
@@ -102,6 +105,7 @@ NOISE_SOURCES: list[dict[str, Any]] = [
     {
         "id": "stream",
         "name": "溪流",
+        "asset": "stream.pcm",
         "kind": "pink",
         "filter": {"type": "bandpass", "cutoff_hz": 1300, "q": 0.9},
         "lfo": {"freq_hz": 1.1, "depth": 0.35},
@@ -111,6 +115,7 @@ NOISE_SOURCES: list[dict[str, Any]] = [
     {
         "id": "campfire",
         "name": "篝火",
+        "asset": "campfire.pcm",
         "kind": "brown",
         "filter": {"type": "lowpass", "cutoff_hz": 420, "q": 0.7},
         "lfo": {"freq_hz": 0.15, "depth": 0.3},
@@ -121,7 +126,7 @@ NOISE_SOURCES: list[dict[str, Any]] = [
 
 
 def relax_config() -> dict[str, Any]:
-    """下发呼吸法与噪声合成参数，客户端可据此缓存并离线运行。"""
+    """下发呼吸法与自然声素材清单，客户端可据此缓存并离线运行。"""
     return {
         "version": RELAX_CONFIG_VERSION,
         "patterns": BREATH_PATTERNS,

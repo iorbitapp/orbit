@@ -477,7 +477,7 @@ export interface BreathPatternDto {
 export interface NoiseFilterDto { type: string; cutoffHz: number; q: number; }
 export interface NoiseLfoDto { freqHz: number; depth: number; }
 export interface NoiseSourceDto {
-  id: string; name: string; kind: string;
+  id: string; name: string; asset?: string; kind: string;
   filter: NoiseFilterDto; lfo: NoiseLfoDto; crackle: number; defaultVolume: number;
 }
 export interface RelaxConfigDto {
@@ -501,7 +501,7 @@ export interface RelaxStatsDto {
 export class RelaxFallback {
   static config(): RelaxConfigDto {
     return {
-      version: 'relax-v2',
+      version: 'relax-v3',
       patterns: [
         { id: '478', name: '4-7-8 呼吸', description: '吸 4 · 屏 7 · 呼 8', inhaleSec: 4, holdSec: 7, exhaleSec: 8, holdAfterSec: 0, suggestedCycles: 4 },
         { id: 'even', name: '均匀呼吸', description: '吸 4 · 呼 4', inhaleSec: 4, holdSec: 0, exhaleSec: 4, holdAfterSec: 0, suggestedCycles: 8 },
@@ -510,11 +510,11 @@ export class RelaxFallback {
         { id: 'calm', name: '舒缓呼吸', description: '吸 5 · 呼 5', inhaleSec: 5, holdSec: 0, exhaleSec: 5, holdAfterSec: 0, suggestedCycles: 6 }
       ],
       noises: [
-        { id: 'wind', name: '微风', kind: 'pink', filter: { type: 'lowpass', cutoffHz: 520, q: 0.7 }, lfo: { freqHz: 0.08, depth: 0.65 }, crackle: 0, defaultVolume: 0.55 },
-        { id: 'ocean', name: '海浪', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 860, q: 0.7 }, lfo: { freqHz: 0.12, depth: 0.85 }, crackle: 0, defaultVolume: 0.6 },
-        { id: 'rain', name: '细雨', kind: 'white', filter: { type: 'highpass', cutoffHz: 900, q: 0.5 }, lfo: { freqHz: 0.4, depth: 0.12 }, crackle: 3, defaultVolume: 0.5 },
-        { id: 'stream', name: '溪流', kind: 'pink', filter: { type: 'bandpass', cutoffHz: 1300, q: 0.9 }, lfo: { freqHz: 1.1, depth: 0.35 }, crackle: 0, defaultVolume: 0.5 },
-        { id: 'campfire', name: '篝火', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 420, q: 0.7 }, lfo: { freqHz: 0.15, depth: 0.3 }, crackle: 6, defaultVolume: 0.45 }
+        { id: 'wind', name: '微风', asset: 'wind.pcm', kind: 'pink', filter: { type: 'lowpass', cutoffHz: 520, q: 0.7 }, lfo: { freqHz: 0.08, depth: 0.65 }, crackle: 0, defaultVolume: 0.55 },
+        { id: 'ocean', name: '海浪', asset: 'ocean.pcm', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 860, q: 0.7 }, lfo: { freqHz: 0.12, depth: 0.85 }, crackle: 0, defaultVolume: 0.6 },
+        { id: 'rain', name: '细雨', asset: 'rain.pcm', kind: 'white', filter: { type: 'highpass', cutoffHz: 900, q: 0.5 }, lfo: { freqHz: 0.4, depth: 0.12 }, crackle: 3, defaultVolume: 0.5 },
+        { id: 'stream', name: '溪流', asset: 'stream.pcm', kind: 'pink', filter: { type: 'bandpass', cutoffHz: 1300, q: 0.9 }, lfo: { freqHz: 1.1, depth: 0.35 }, crackle: 0, defaultVolume: 0.5 },
+        { id: 'campfire', name: '篝火', asset: 'campfire.pcm', kind: 'brown', filter: { type: 'lowpass', cutoffHz: 420, q: 0.7 }, lfo: { freqHz: 0.15, depth: 0.3 }, crackle: 6, defaultVolume: 0.45 }
       ],
       maxMix: 3, timerOptionsSec: [180, 300, 600, 900, 1800, 3600],
       maxTimerSec: 3600, timerStepSec: 60,

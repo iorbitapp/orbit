@@ -330,7 +330,7 @@ struct RelaxScreen: View {
 
     private var noiseMixer: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("自然白噪声（可叠加）")
+            Text("自然声（可叠加）")
                 .font(.system(size: 14, weight: .semibold)).foregroundStyle(OrbitTheme.ink)
             ForEach(config.noises) { noise in
                 NoiseRow(

@@ -290,9 +290,9 @@ xcrun devicectl device install app \
 
 - 入口：今日页「呼吸放松」卡片 → `Route.relax` → `Features/Relax/RelaxScreen.swift`（`.navigationBarBackButtonHidden(true)` 避免与自定义返回箭头重复）。
 - 节奏引导：`BreathPatternDto` 由 `/api/v1/relax/config` 下发（吸/屏/呼/屏各阶段秒数），引导圆随阶段 `.scaleEffect` + `.easeInOut` 动画，阶段文字与倒计时同步；`RelaxConfigDto.fallback` 内置兜底，后端未部署/弱网仍可离线用。
-- 白噪声：`Core/Platform/RelaxAudioEngine.swift` 用 `AVAudioSourceNode` 逐采样合成 5 种声音（微风 pink+低通、海浪 brown+低通+强 LFO、细雨 white+高通+随机爆裂、溪流 pink+带通、篝火 brown+低通+爆裂），最多 3 路混音、逐路音量；无音频素材、离线可用。App 退到后台/结束时 `audio.stop()`。
+- 自然声：`Core/Platform/RelaxAudioEngine.swift` 读取 `Resources/Ambience/*.pcm`（Mixkit 免费许可真实田野录音，22.05kHz / 16-bit 单声道无缝循环），用 `AVAudioSourceNode` 循环播放，最多 3 路混音、逐路音量平滑过渡；内置资源、离线可用。App 退到后台/结束时 `audio.stop()`。
 - 计时与上报：1~60 分钟横向 Slider（步长 1 分钟，`relax-v2` 的 `max_timer_sec=3600` / `timer_step_sec=60`），练习中显示总进度条与当前阶段细进度条；完成/结束时按 `idempotency_key` POST `/api/v1/relax/sessions`，并刷新 `/relax/stats` 统计卡片。
-- 阶段反馈：吸气/屏息/呼气/呼后屏息各有独立合成 PCM 提示音（420→660 / 260→240 / 620→330 / 320→300 Hz）与 `UIImpactFeedbackGenerator` 触感；`AVAudioSession` 显式 `.playback + .mixWithOthers`，避免静音键吞掉白噪声。
+- 阶段反馈：吸气/屏息/呼气/呼后屏息各有独立柔和合成 PCM 提示音（392→523 / 262→247 / 494→330 / 294→277 Hz，单频滑音低音量）与 `UIImpactFeedbackGenerator` 触感；`AVAudioSession` 显式 `.playback + .mixWithOthers`，避免静音键吞掉自然声。
 - 验证：真机 + 模拟器 BUILD SUCCEEDED，`ORBIT_DEBUG_ROUTE=relax` 可直接打开该页截图。
 
 ### 液态玻璃底栏 —— 按官方指导定稿（2026-12-18 ~ 12-20）
@@ -316,7 +316,7 @@ xcrun devicectl device install app \
 - 记录页：统计概览 / 近 7 日趋势 / 最佳时段
 - 账户：手机号绑定 / 实名认证（测试供应商）
 - 数据持久化（UserDefaults，对齐 Android Room/DataStore 的职责）
-- 呼吸放松：5 种呼吸节奏引导 + 5 种实时合成白噪声混音 + 练习记录上报统计（今日页卡片入口）
+- 呼吸放松：5 种呼吸节奏引导 + 5 种真实自然声混音 + 练习记录上报统计（今日页卡片入口）
 
 ## 未覆盖（Android 有但 iOS 本版不做）
 

@@ -75,6 +75,7 @@
 		5169C4F6486CAFC95D50B467 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "../OrbitApp.xcconfig"; sourceTree = "<group>"; };
 		9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>"; };
+		BB00000000000000000000B0 /* Ambience */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Ambience"; sourceTree = "<group>"; };
 		7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusLifecycleMonitor.swift; sourceTree = "<group>"; };
 		BB00000000000000000000A1 /* RelaxAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaxAudioEngine.swift; sourceTree = "<group>"; };
 		BB00000000000000000000A3 /* RelaxScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelaxScreen.swift; sourceTree = "<group>"; };
@@ -94,6 +95,7 @@
 				C6C564BCD16882383D29A7BB /* OrbitApp.swift */,
 				5169C4F6486CAFC95D50B467 /* Info.plist */,
 				9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */,
+				BB00000000000000000000B0 /* Ambience */,
 				CCB7B69F9A3A63B77B018D6C /* OrbitApp.xcconfig */,
 				AA0000000000000000000005 /* OrbitFocusWidget */,
 				D71BD8A0B6A6AA54EDBA6454 /* Products */,
@@ -311,6 +313,7 @@
 		E4DA4D9399D1D34FFDA144AC /* LiquidGlassTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4893A8321670B7DB6CEBB937 /* LiquidGlassTabBar.swift */; };
 		29468B2D1E04A39044D3D160 /* OrbitTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E3EA00D66EE800360763F1 /* OrbitTheme.swift */; };
 		9F1A2B3C4D5E6F708192A3C5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9F1A2B3C4D5E6F708192A3B4 /* Assets.xcassets */; };
+		BB00000000000000000000B1 /* Ambience in Resources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000B0 /* Ambience */; };
 		7A1B2C3D4E5F60718293A4B6 /* FocusLifecycleMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B5 /* FocusLifecycleMonitor.swift */; };
 		BB00000000000000000000A2 /* RelaxAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000A1 /* RelaxAudioEngine.swift */; };
 		BB00000000000000000000A4 /* RelaxScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000A3 /* RelaxScreen.swift */; };
@@ -330,6 +333,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9F1A2B3C4D5E6F708192A3C5 /* Assets.xcassets in Resources */,
+				BB00000000000000000000B1 /* Ambience in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
