@@ -68,7 +68,7 @@ BREATH_PATTERNS: list[dict[str, Any]] = [
     },
 ]
 
-# 自然声环境音：真实田野录音（CC0，SpritePilot Free Ambient Loops），
+# 自然声环境音：真实田野录音（Mixkit Free License 免费可商用免署名），
 # 已转为 22.05kHz / 16-bit 单声道无缝循环 PCM 并内置到四端 App，离线可用。
 # asset 为客户端本地资源名；其余合成参数保留仅用于旧版客户端降级兼容。
 NOISE_SOURCES: list[dict[str, Any]] = [

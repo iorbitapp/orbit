@@ -47,7 +47,7 @@ enum RelaxCue: String {
     }
 }
 
-/// 自然声环境音引擎：播放内置的真实田野录音（CC0，SpritePilot Ambient Loops），
+/// 自然声环境音引擎：播放内置的真实田野录音（Mixkit Free License 免费可商用免署名），
 /// 22.05kHz / 16-bit 单声道无缝循环 PCM，支持最多 3 路叠加混音与独立音量。
 /// 同时负责柔和的呼吸阶段提示音（AVAudioPlayerNode）与触感反馈。
 @MainActor
